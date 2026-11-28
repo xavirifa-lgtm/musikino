@@ -5,15 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Musikino · Mesa</title>
 <script src="bingo-core.js"></script>
+<script src="mk-theme.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#14111f; --panel:#1f1a30; --line:#342c4f; --txt:#f1eefb; --mut:#a59fc0; --acc:#ffcf3f; --ok:#3fd18b; --bad:#ff5d6c; }
+  :root { --bg:#14111f; --panel:#1f1a30e0; --line:#342c4f; --txt:#f1eefb; --mut:#a59fc0; --acc:#ffcf3f; --ok:#3fd18b; --bad:#ff5d6c; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--txt); min-height:100vh; }
-  header { display:flex; align-items:center; justify-content:space-between; padding:12px 20px; border-bottom:1px solid var(--line); }
-  h1 { font-size:24px; margin:0; } h1 span { color:var(--acc); }
+  body { margin:0; font-family:"Fredoka",system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg) url(img_mk/mk_fondo.jpg) center/cover fixed; color:var(--txt); min-height:100vh; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:8px 20px; border-bottom:1px solid var(--line); background:#0d0b16b3; }
+  header .logo { height:52px; vertical-align:middle; margin-right:8px; }
+  h1 { font-size:28px; margin:0; display:flex; align-items:center; } h1 span { color:var(--acc); }
   main { display:grid; grid-template-columns:1fr 300px; gap:18px; padding:18px 20px; }
   @media (max-width: 900px) { main { grid-template-columns:1fr; } }
-  .panel { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:18px; backdrop-filter:blur(4px); box-shadow:0 8px 24px #0006; }
   .stage { min-height:460px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:14px; }
   .num { font-size:120px; font-weight:900; line-height:1; color:var(--acc); }
   .big { font-size:40px; font-weight:800; } .mid { font-size:22px; } .mut { color:var(--mut); }
@@ -25,15 +28,17 @@
   .chips { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; max-width:760px; }
   .chip { background:#2c2545; border:1px solid var(--line); padding:7px 12px; border-radius:20px; font-size:16px; }
   .chip.hard { border-color:var(--acc); }
-  button { background:var(--acc); color:#1b1500; border:0; border-radius:12px; padding:14px 22px; font-size:18px; font-weight:800; cursor:pointer; }
-  button.sec { background:#2c2545; color:var(--txt); border:1px solid var(--line); }
+  button { background:linear-gradient(#ffe27a,#ffcf3f); color:#2a1d00; border:0; border-radius:14px; padding:14px 22px; font-family:inherit; font-size:18px; font-weight:700; cursor:pointer; box-shadow:0 4px 0 #a37f00; }
+  button:active { transform:translateY(2px); box-shadow:0 2px 0 #a37f00; }
+  button.sec { background:#2c2545; color:var(--txt); border:1px solid var(--line); box-shadow:0 4px 0 #120f1e; }
   button.bad { background:var(--bad); color:#fff; }
   .buzz { background:var(--bad); color:#fff; font-size:26px; padding:20px 36px; border-radius:50px; box-shadow:0 6px 0 #a3283a; }
   .buzz:active { transform:translateY(4px); box-shadow:0 2px 0 #a3283a; }
   .count { font-size:20px; color:var(--mut); } .count b { color:var(--acc); font-size:26px; }
   button:disabled { opacity:.35; cursor:default; }
   .row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
-  .pot { display:flex; justify-content:space-between; padding:9px 4px; border-bottom:1px solid var(--line); font-size:17px; }
+  .pot { display:flex; justify-content:space-between; align-items:center; padding:6px 4px; border-bottom:1px solid var(--line); font-size:17px; }
+  .pot img, .prizes button img { width:34px; height:34px; object-fit:contain; vertical-align:middle; margin-right:6px; }
   .pot .st { color:var(--mut); font-size:14px; } .pot.won .st { color:var(--ok); }
   label { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:9px 0; color:var(--mut); }
   input[type=number] { width:84px; background:#0d0b16; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:7px; font-size:17px; }
@@ -46,7 +51,7 @@
   .keypad button { font-size:28px; padding:16px 0; }
   .display { font-size:48px; font-weight:900; letter-spacing:10px; text-align:center; color:var(--acc); min-height:58px; }
   .prizes { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
-  .prizes button { padding:20px 8px; } .prizes button.guess { outline:4px solid #fff; }
+  .prizes button { padding:12px 8px; display:flex; flex-direction:column; align-items:center; gap:4px; } .prizes button img { width:56px; height:56px; margin:0; } .prizes button.guess { outline:4px solid #fff; }
   .card { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; max-width:480px; margin:10px auto; }
   .cell { position:relative; aspect-ratio: 22/28; border:2px solid var(--line); border-radius:8px; background:#2a2440; padding:6px 4px; text-align:center; font-size:13px; line-height:1.15; cursor:pointer; }
   .cell b { display:block; font-size:30px; margin-top:8px; color:var(--acc); }
@@ -58,6 +63,12 @@
   .result { font-size:20px; margin:10px 0; } .result.ok { color:var(--ok); } .result.ko { color:var(--bad); }
   .result ul { font-size:16px; text-align:left; }
   table { width:100%; border-collapse:collapse; font-size:15px; } td { padding:6px 4px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .mascot { height:clamp(110px, 22vh, 190px); filter:drop-shadow(0 6px 12px #0007); }
+  .prevsong { display:flex; align-items:center; gap:12px; background:#0006; border:1px solid var(--line); border-radius:14px; padding:8px 14px; font-size:18px; text-align:left; }
+  .prevsong img { width:52px; height:52px; border-radius:8px; }
+  .themetag { background:#3a2c0b; color:var(--acc); border:1px solid #6b5418; border-radius:999px; padding:3px 12px; font-size:16px; }
+  select { background:#0d0b16; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:6px; font-size:15px; font-family:inherit; max-width:170px; }
+  button.tiny { font-size:14px; padding:6px 12px; }
 </style>
 </head>
 <body>
@@ -70,7 +81,8 @@
       <b>Ajustes</b>
       <label>Segundos de canción <input type="number" id="cfgClip" value="20" min="8" max="30"></label>
       <label>Segundos extra para escribir <input type="number" id="cfgExtra" value="5" min="0" max="15"></label>
-      <label>Segundos para cantar premio (0 = manual) <input type="number" id="cfgAuto" value="12" min="0" max="60"></label>
+      <label>Segundos para cantar premio (0 = manual) <input type="number" id="cfgAuto" value="8" min="0" max="60"></label>
+      <label>Tema de la partida <select id="cfgTheme"></select></label>
       <label>Máximo de canciones <input type="number" id="cfgMax" value="30" min="10" max="60"></label>
       <label>Cartones en juego: del nº <input type="number" id="cfgDesde" value="" placeholder="opc."></label>
       <label>al nº <input type="number" id="cfgHasta" value="" placeholder="opc."></label>
@@ -87,6 +99,7 @@
         <div class="small mut">También vale cualquier tecla de un mando Bluetooth (espacio, Enter, flechas, AvPág).</div>
       </div>
       <div class="small mut">Si indicas los cartones, la tablet elegirá más canciones que encajan en ellos.</div>
+      <div class="small mut" id="banInfo" style="margin-top:8px"></div>
       <div class="small mut" id="dbInfo" style="margin-top:8px"></div>
       <input type="file" id="fileIn" accept=".json" style="display:none">
     </div>
@@ -103,7 +116,8 @@ const audio = $('audio');
 const HIST_KEY = 'musikino_historial', HIST_MAX = 5000;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 document.title = C.GAME_NAME + ' · Mesa';
-$('title').innerHTML = '🎵 ' + esc(C.GAME_NAME.slice(0, 4)) + '<span>' + esc(C.GAME_NAME.slice(4)) + '</span>';
+$('title').innerHTML = '<img class="logo" src="img_mk/mk_logo.png" alt="">' + esc(C.GAME_NAME.slice(0, 4)) + '<span>' + esc(C.GAME_NAME.slice(4)) + '</span>';
+MK.injectStyles(); MK.preload();
 
 const S = {
   phase: 'setup',              // setup | listen | write | pens | reveal | over
@@ -114,7 +128,20 @@ const S = {
   paused: false, prevPhase: null, rem: null, autoAt: 0, autoTimer: null, lastBuzz: 0,
 };
 const cfg = () => ({ clip: +$('cfgClip').value || 20, extra: +$('cfgExtra').value || 0, max: +$('cfgMax').value || 30, auto: Math.max(0, +$('cfgAuto').value || 0),
-  desde: parseInt($('cfgDesde').value), hasta: parseInt($('cfgHasta').value) });
+  desde: parseInt($('cfgDesde').value), hasta: parseInt($('cfgHasta').value), theme: $('cfgTheme').value || 'mix' });
+$('cfgTheme').innerHTML = C.THEMES.map(t => `<option value="${t.id}">${t.label}</option>`).join('');
+// canciones vetadas: misma lista que la versión online (en esta tablet)
+const BAN_KEY = 'musikino_vetadas';
+S.banned = (() => { try { return new Set(JSON.parse(localStorage.getItem(BAN_KEY) || '[]')); } catch { return new Set(); } })();
+const noPlay = () => new Set([...S.failed, ...S.banned]);
+function banSong(song) { if (!song) return; S.banned.add(song.id); try { localStorage.setItem(BAN_KEY, JSON.stringify([...S.banned])); } catch {} renderBans(); }
+function renderBans() {
+  const list = [...S.banned].map(id => S.songs.find(x => x.id === id)).filter(Boolean);
+  $('banInfo').innerHTML = list.length ? `<details><summary>🚫 Canciones vetadas: ${list.length}</summary>
+    <ul style="margin:4px 0;padding-left:18px">${list.map(x => `<li>${esc(x.artista)} – ${esc(x.titulo)} <span class="mut">(id ${x.id})</span></li>`).join('')}</ul>
+    <button class="sec tiny" id="btnUnban">Recuperarlas todas</button></details>` : '';
+  if ($('btnUnban')) $('btnUnban').onclick = () => { S.banned.clear(); try { localStorage.removeItem(BAN_KEY); } catch {} renderBans(); };
+}
 function loadRecent() { try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch { return []; } }
 function saveRecent() { try { localStorage.setItem(HIST_KEY, JSON.stringify(S.recent.slice(-HIST_MAX))); } catch {} }
 
@@ -130,6 +157,7 @@ async function loadSongs() {
 function setSongs(list) {
   S.songs = list.filter(s => s.itunesEstado !== 'no_encontrada' && s.itunesEstado !== 'sin_preview');
   const cov = C.coverage(S.songs);
+  renderBans();
   $('dbInfo').innerHTML = `${S.songs.length} canciones · ${S.songs.filter(s => s.itunesId).length} con itunesId` +
     (cov.length ? `<div class="warn">Pocas canciones en: ${cov.map(x => esc(x.cat.label) + ' (' + x.n + ')').join(', ')}. Esas casillas saldrán poco.</div>` : '');
   render();
@@ -371,7 +399,7 @@ function startGame() {
   if (voiceOn()) startVoice();
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch {}
   audio.play().catch(() => {}); audio.pause();
-  S.history = []; S.gameWon = {}; S.played = new Set(S.recent); S.overReason = '';
+  S.history = []; S.gameWon = {}; S.played = new Set(S.recent); S.overReason = ''; S.pre = null; S.theme = cfg().theme;
   nextSong();
 }
 async function nextSong() {
@@ -380,8 +408,10 @@ async function nextSong() {
   S.phase = 'loading'; render();
   const cards = cardsInPlay();
   let song = null, meta = null;
+  if (S.pre && S.pre.meta && !S.played.has(S.pre.song.id) && !S.banned.has(S.pre.song.id)) { song = S.pre.song; meta = S.pre.meta; }   // ya precargada
+  S.pre = null;
   for (let tries = 0; tries < 8 && !meta; tries++) {
-    song = C.pickSong(S.songs, S.played, cards, Math.random, S.history, S.failed, S.recent);
+    song = C.pickSongThemed(S.songs, S.played, cards, Math.random, S.history, noPlay(), S.recent, S.theme);
     if (!song) { S.recent = []; saveRecent(); S.played = new Set(S.history.map(s => s.id)); continue; }
     try { meta = await resolveSong(song); } catch (e) { console.warn('Sin fragmento:', song.artista, '-', song.titulo); S.failed.add(song.id); }
   }
@@ -390,7 +420,7 @@ async function nextSong() {
   try { await new Promise((res, rej) => { audio.oncanplay = res; audio.onerror = rej; audio.load(); }); }
   catch { S.failed.add(song.id); return nextSong(); }
   S.song = song; S.meta = meta; S.played.add(song.id); S.recent.push(song.id); saveRecent();
-  S.history.push(song);
+  S.history.push(song); song._art = meta.art;
   audio.currentTime = 0; audio.play().catch(e => console.warn('autoplay', e));
   const c = cfg(); S.t0 = Date.now(); S.tClip = S.t0 + c.clip * 1000; S.tEnd = S.tClip + c.extra * 1000;
   S.phase = 'listen'; render();
@@ -402,11 +432,25 @@ function tick() {
   if (S.phase === 'write' && now >= S.tEnd) {
     S.phase = 'pens'; beep(); render();
     clearInterval(S.timer);
-    setTimeout(() => { if (S.phase === 'pens') { S.phase = 'reveal'; audio.play().catch(() => {}); render(); startAuto(); } }, 2500);
+    setTimeout(() => { if (S.phase === 'pens') { S.phase = 'reveal'; audio.play().catch(() => {}); render(); startAuto(); prefetchNext(); } }, 2500);
     return;
   }
   const bar = document.querySelector('.timer > div');
   if (bar) bar.style.width = Math.max(0, 100 * (S.tEnd - now) / (S.tEnd - S.t0)) + '%';
+}
+// "Todos han escrito": no se espera al final del fragmento
+function allWritten() { if (S.phase !== 'listen' && S.phase !== 'write') return; S.tClip = S.tEnd = Date.now(); tick(); }
+// mientras se ve la solución se elige y descarga la siguiente: así empieza al momento
+async function prefetchNext() {
+  try {
+    const song = C.pickSongThemed(S.songs, S.played, cardsInPlay(), Math.random, S.history, noPlay(), S.recent, S.theme);
+    if (!song) return;
+    const pre = S.pre = { song };
+    const meta = await resolveSong(song);
+    if (S.pre !== pre) return;
+    pre.meta = meta;
+    const warm = new Audio(); warm.preload = 'auto'; warm.muted = true; warm.src = meta.preview; warm.load(); pre.warm = warm;
+  } catch { if (S.pre) S.failed.add(S.pre.song.id); S.pre = null; }
 }
 function endGame(reason) {
   clearInterval(S.timer); stopAuto(); S.paused = false; S.phase = 'over'; S.overReason = reason || ''; closeModal(); render();
@@ -418,7 +462,7 @@ function render() {
   const st = $('stage'), n = S.history.length;
   $('headInfo').textContent = S.phase === 'setup' ? '' : `Canción ${n} de ${cfg().max}`;
   if (S.phase === 'setup') {
-    st.innerHTML = `<div class="mut mid">Versión de mesa (cartones de papel)</div><div class="big">Listos para empezar</div>
+    st.innerHTML = `<img class="mascot mk-bob" src="img_mk/mk_mascota_escucha.png" alt=""><div class="mut mid">Versión de mesa (cartones de papel)</div><div class="big">Listos para empezar</div>
       <div class="mid mut">Reparte un cartón impreso por jugador y poned 1 ficha en cada bote.</div>
       <div class="small mut">¿Queríais jugar con el móvil? Usad la <a href="host_bingo.html">versión online</a>.</div>
       <div class="row"><button id="bStart" ${S.songs.length ? '' : 'disabled'}>Empezar partida</button>
@@ -434,11 +478,18 @@ function render() {
       <div class="row"><button id="bResume">Continuar</button></div>`;
     $('bResume').onclick = resumeGame;
   } else if (S.phase === 'listen' || S.phase === 'write') {
-    st.innerHTML = `<div class="mid mut">${S.phase === 'listen' ? 'Escucha y escribe este número en una casilla' : 'Últimos segundos para escribir'}</div>
-      <div class="num">${n}</div><div class="timer"><div></div></div>
-      <div class="row"><button class="sec" id="bPause">⏸ Pausa</button><button class="sec" id="bSkip">Saltar canción</button></div>`;
+    const prev = S.history[n - 2];
+    st.innerHTML = `${prev ? `<div class="prevsong">${prev._art ? `<img src="${esc(prev._art)}" alt="">` : ''}<div><span class="mut">La ${n - 1} era:</span> <b>${esc(prev.titulo)}</b><br>${esc(prev.artista)} · ${prev.anio}</div></div>` : ''}
+      ${S.theme !== 'mix' ? `<span class="themetag">🎯 ${esc(C.themeOf(S.theme).label)}</span>` : ''}
+      <div class="mid mut">${S.phase === 'listen' ? 'Escucha y escribe este número en una casilla' : 'Últimos segundos para escribir'}</div>
+      <div class="num">${n}</div>${MK.eq ? MK.eq(9) : ''}<div class="timer"><div></div></div>
+      <div class="row"><button id="bAll">✍️ Ya hemos escrito todos</button><button class="sec" id="bPause">⏸ Pausa</button></div>
+      <div class="row"><button class="sec tiny" id="bSkip">Saltar canción</button><button class="sec tiny" id="bBanNow">🚫 Está mal: quitarla</button></div>`;
+    $('bAll').onclick = allWritten;
     $('bPause').onclick = () => pauseGame(false);
-    $('bSkip').onclick = () => { S.failed.add(S.song.id); S.history.pop(); audio.pause(); nextSong(); };
+    const skip = () => { S.history.pop(); S.recent.pop(); saveRecent(); S.played.delete(S.song.id); audio.pause(); nextSong(); };
+    $('bSkip').onclick = () => { S.failed.add(S.song.id); skip(); };
+    $('bBanNow').onclick = () => { banSong(S.song); skip(); };
     tick();
   } else if (S.phase === 'pens') {
     st.innerHTML = `<div class="pens">¡BOLÍGRAFOS ARRIBA!</div><div class="num" style="font-size:60px">${n}</div>`;
@@ -446,12 +497,14 @@ function render() {
     const s = S.song, cats = matchingCats(s);
     st.innerHTML = `
       <div class="mut mid">Canción <b style="color:var(--acc)">${n}</b></div>
-      ${S.meta.art ? `<img class="art" src="${esc(S.meta.art)}" alt="">` : ''}
+      ${S.meta.art ? `<img class="art" src="${esc(S.meta.art)}" alt="">` : `<img class="mascot" src="img_mk/mk_mascota_escucha.png" alt="">`}
       <div class="big">${esc(s.titulo)}</div>
       <div class="mid">${esc(s.artista)} · ${s.anio}</div>
       <div class="mut">Encaja en:</div>
       <div class="chips">${cats.map(c => `<span class="chip ${c.dificil ? 'hard' : ''}">${c.dificil ? '▲ ' : ''}${esc(c.label)}</span>`).join('')}</div>
-      ${S.meta.url ? `<a class="small" href="${esc(S.meta.url)}" target="_blank" rel="noopener">Escuchar en Apple Music</a>` : ''}
+      <div class="row">${S.meta.url ? `<a class="small" href="${esc(S.meta.url)}" target="_blank" rel="noopener">Escuchar en Apple Music</a>` : ''}
+        ${S.banned.has(s.id) ? '<span class="small mut">🚫 Vetada: no volverá a salir</span>' : '<button class="sec tiny" id="bBan">🚫 Esta canción está mal</button>'}</div>
+      ${S.phase === 'over' ? `<img class="mascot mk-bob" src="img_mk/mk_mascota_celebra.png" alt="">` : ''}
       ${S.phase === 'over' ? `<div class="big" style="margin-top:8px">🏁 Fin de la partida</div>
         <div class="mut">${esc(S.overReason)}${pendingPots().length ? ` · Pasan a la siguiente: ${pendingPots().map(p => C.POT_LABEL[p]).join(', ')}` : ''}</div>` : ''}
       ${S.phase === 'reveal' ? (S.paused
@@ -464,6 +517,7 @@ function render() {
         ${S.phase === 'reveal' ? `<button class="sec" id="bEnd">Terminar</button>` : ''}
       </div>`;
     if ($('bNext')) $('bNext').onclick = nextSong;
+    if ($('bBan')) $('bBan').onclick = () => { banSong(s); if (S.pre && S.pre.song.id === s.id) S.pre = null; render(); };
     if ($('bResume')) $('bResume').onclick = resumeGame;
     if ($('bVal2')) $('bVal2').onclick = () => openValidator();
     if ($('bNew')) $('bNew').onclick = startGame;
@@ -473,7 +527,7 @@ function render() {
   }
   $('pots').innerHTML = C.POTS.map(p => {
     const w = S.gameWon[p];
-    return `<div class="pot ${w ? 'won' : ''}"><span>${C.POT_LABEL[p]}</span><span class="st">${w ? 'Ganado (canción ' + w + ')' : 'En juego'}</span></div>`;
+    return `<div class="pot ${w ? 'won' : ''}"><span><img src="${MK.prize(p)}" alt="">${C.POT_LABEL[p]}</span><span class="st">${w ? 'Ganado (canción ' + w + ')' : 'En juego'}</span></div>`;
   }).join('');
   $('settings').style.display = (S.phase === 'setup' || S.phase === 'over') ? '' : 'none';
 }
@@ -513,7 +567,7 @@ function renderV() {
     showModal(`<h2>Cartón ${V.num.padStart(4, '0')} · 2. ¿Qué premio canta?</h2>
       <div class="prizes">${C.POTS.map(p => {
         const w = S.gameWon[p], blocked = w && w !== turn;
-        return `<button class="${blocked ? 'sec' : ''} ${V.guess === p ? 'guess' : ''}" data-p="${p}" ${blocked ? 'disabled' : ''}>${C.POT_LABEL[p]}${w === turn ? '<br><span class="small">(empate)</span>' : blocked ? '<br><span class="small">ya ganado</span>' : ''}</button>`;
+        return `<button class="${blocked ? 'sec' : ''} ${V.guess === p ? 'guess' : ''}" data-p="${p}" ${blocked ? 'disabled' : ''}><img src="${MK.prize(p)}" alt="">${C.POT_LABEL[p]}${w === turn ? '<br><span class="small">(empate)</span>' : blocked ? '<br><span class="small">ya ganado</span>' : ''}</button>`;
       }).join('')}</div>
       <div class="row" style="margin-top:14px"><button class="sec" id="mBack">Atrás</button><button class="sec" id="mClose">Cancelar</button></div>`);
     document.querySelectorAll('.prizes button').forEach(b => b.onclick = () => {
@@ -533,7 +587,7 @@ function renderV() {
         const cls = ['cell', c.dificil ? 'hard' : '', inSel ? 'sel' : '', res && res.cells[i] ? (res.cells[i].ok ? 'ok' : 'ko') : ''].join(' ');
         return `<div class="${cls}" data-i="${i}"><div>${esc(a)}${b ? '<br>' + esc(b) : ''}</div>${inSel && V.assign[i] ? `<b>${V.assign[i]}</b>` : ''}</div>`;
       }).join('')}</div>
-      ${res ? `<div class="result ${res.ok ? 'ok' : 'ko'}">${res.ok ? '✅ ¡Premio válido!' : '❌ No es válido'}
+      ${res ? `<img class="mascot ${res.ok ? 'mk-pop' : ''}" style="height:90px;float:right" src="img_mk/mk_mascota_${res.ok ? 'celebra' : 'fallo'}.png" alt=""><div class="result ${res.ok ? 'ok' : 'ko'}">${res.ok ? '✅ ¡Premio válido!' : '❌ No es válido'}
         ${res.errors.length ? `<ul>${res.errors.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
         ${res.ok ? '' : '<div class="small mut">Canto falso: pone 1 ficha en cada bote.</div>'}</div>` : ''}
       <div class="row">
@@ -545,10 +599,13 @@ function renderV() {
       V.result = null; V.picking = i; renderPicker();
     });
     if ($('mCheck')) $('mCheck').onclick = () => {
-      V.result = C.validateClaim(V.cats, V.prize, V.assign, S.history); renderV();
+      V.result = C.validateClaim(V.cats, V.prize, V.assign, S.history);
+      if (!V.result.ok && MK.boing) MK.boing();
+      renderV();
     };
     if ($('mAward')) $('mAward').onclick = () => {
       if (!S.gameWon[V.prize]) S.gameWon[V.prize] = turn;
+      MK.celebrate([{ pot: V.prize, title: '¡' + C.POT_LABEL[V.prize] + '!', subtitle: 'Cartón ' + V.num.padStart(4, '0') }]);
       if (V.prize === 'final') endGame('Doble línea del cartón ' + V.num.padStart(4, '0'));
       else { closeModal(); render(); }
     };

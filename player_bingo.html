@@ -57,6 +57,8 @@
   .mut { color:var(--mut); } .small { font-size:13px; } .center { text-align:center; }
   .prog { display:flex; justify-content:center; gap:14px; flex-wrap:wrap; font-size:14px; color:var(--mut); margin:8px 0 2px; }
   .prog b { color:var(--acc); }
+  .stats { display:grid; gap:6px; margin-top:10px; text-align:left; }
+  .stat { display:flex; gap:8px; align-items:center; background:#2c2545; border-radius:10px; padding:6px 10px; font-size:13.5px; } .stat .i { font-size:22px; }
   .prev { font-size:14px; text-align:left; } .prev .res { font-size:15px; margin-left:4px; }
   .hurry { color:var(--acc); font-size:16px; }
   .passbtn { background:#2c2545; color:var(--txt); border:1px solid var(--line); font-size:16px; padding:11px; margin-top:8px; }
@@ -231,7 +233,7 @@ function render() {
   $('fichas').textContent = m.fichas;
   const status = $('status');
   if (m.phase === 'lobby') status.textContent = 'Esperando a que el host empiece…';
-  else if (m.phase === 'ready') status.innerHTML = `👀 Lee tu cartón · empieza en <b id="readyLeft">${Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000))}</b> s`;
+  else if (m.phase === 'ready') status.innerHTML = (m.theme ? `🎯 Ronda temática: <b>${esc(m.theme)}</b><br>` : '') + `👀 Lee tu cartón · empieza en <b id="readyLeft">${Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000))}</b> s`;
   else if (m.phase === 'final') status.textContent = '🏁 Fin de la partida';
   else if (!m.inGame) status.textContent = 'Entrarás en la próxima ronda';
   else if (m.phase === 'clip') {
@@ -279,7 +281,8 @@ function render() {
     $('reveal').innerHTML = `<img class="m mk-pop" src="${MK.mascot(f.youWin ? 'celebra' : 'escucha')}" alt="" style="width:120px">
       <div class="t">${f.youWin ? (f.tie ? '¡Empate en cabeza!' : '¡Has ganado la partida!') : 'Has quedado ' + f.pos + 'º'}</div>
       <div class="a">${f.tie ? 'Empate entre ' + esc(yJoin(f.winners)) : esc(f.ranking[0].name) + ' gana'} con ${f.ranking[0].fichas} fichas</div>
-      <table style="margin-top:8px">${f.ranking.map((r, i) => `<tr><td>${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${esc(r.name)}</td><td class="n">${r.fichas}</td></tr>`).join('')}</table>`;
+      <table style="margin-top:8px">${f.ranking.map((r, i) => `<tr><td>${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${esc(r.name)}</td><td class="n">${r.fichas}</td></tr>`).join('')}</table>
+      ${f.stats && f.stats.length ? `<div class="stats">${f.stats.map(x => `<div class="stat"><span class="i">${x.icon}</span><div><b>${esc(x.label)}</b><br>${esc(x.txt)}</div></div>`).join('')}</div>` : ''}`;
     if (lastCelebrated !== 'final') { lastCelebrated = 'final'; if (f.youWin) MK.celebrate({ pot: 'final', title: '¡Campeón!', subtitle: 'Has ganado la partida' }, { ms: 3500 }); }
     $('pots').innerHTML = ''; return;
   }

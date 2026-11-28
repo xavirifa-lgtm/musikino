@@ -143,6 +143,34 @@
   const hasSquare = cells => SQUARES.some(q => allHit(cells, q));
 
   // ---------- Selección de canción ----------
+  // ---------- Rondas temáticas ----------
+  // El tema no es un filtro estricto: ~70 % de las canciones son del tema y el resto de cualquier tipo,
+  // para que las casillas del cartón que no encajan con el tema sigan teniendo opciones.
+  const THEMES = [
+    { id: 'mix', label: 'Mezcla (sin tema)' },
+    { id: 'old', label: 'Clásicos (años 40 a 60)', f: s => s.decada === '50s' || s.decada === '60s' },
+    { id: '70s', label: 'Años 70', f: s => s.decada === '70s' },
+    { id: '80s', label: 'Años 80', f: s => s.decada === '80s' },
+    { id: '90s', label: 'Años 90', f: s => s.decada === '90s' },
+    { id: '00s', label: 'Años 2000', f: s => s.decada === '00s' },
+    { id: 'new', label: 'Actuales (2010 a hoy)', f: s => s.decada === '10s' || s.decada === '20s' },
+    { id: 'es', label: 'En castellano', f: s => s.idioma === 'es' },
+    { id: 'en', label: 'En inglés', f: s => s.idioma === 'en' },
+    { id: 'bso', label: 'Cine y series', f: s => (s.especial || []).includes('bso') },
+    { id: 'dance', label: 'Para bailar (dance y latino)', f: s => s.genero === 'dance' || s.genero === 'latino' },
+    { id: 'rock', label: 'Rock', f: s => s.genero === 'rock' },
+  ];
+  const THEME_SHARE = 0.7;
+  const themeOf = id => THEMES.find(t => t.id === id) || THEMES[0];
+  function pickSongThemed(songs, excludeIds, cards, rng = Math.random, roundSongs = [], hardExclude = new Set(), historyOrder = [], theme = 'mix') {
+    const t = themeOf(theme);
+    if (t.f && rng() < THEME_SHARE) {
+      const s = pickSong(songs.filter(t.f), excludeIds, cards, rng, roundSongs, hardExclude, historyOrder);
+      if (s) return s;
+    }
+    return pickSong(songs, excludeIds, cards, rng, roundSongs, hardExclude, historyOrder);
+  }
+
   /** Elige la siguiente canción, equilibrando la ronda.
       songs: lista completa · excludeIds: ya sonadas (historial entre partidas) o fallidas
       cards: [{cats, cells}] de los jugadores activos · roundSongs: canciones ya sonadas en ESTA ronda
@@ -350,7 +378,7 @@
   return {
     GAME_NAME, DECADAS, GENEROS, IDIOMAS, ESPECIALES, POTS, POT_LABEL, COMPOSICION, RACHA, EXPERTO, LINES, CORNERS, SQUARES,
     mulberry32, shuffle, makeCat, matches, eligibleCombos, simplePools, makeCard,
-    countLines, hasCorners, hasSquare, pickSong, evaluateTurn, splitPot,
+    countLines, hasCorners, hasSquare, pickSong, pickSongThemed, THEMES, themeOf, THEME_SHARE, evaluateTurn, splitPot,
     printLines, cardFromNumber, allCategories, coverage, validateClaim, CATALOGO_COMBOS, bellCalibrate, bellDetect, detectClaimVoz,
   };
 });
