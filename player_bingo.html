@@ -25,8 +25,13 @@
   .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:15px; }
   .top b { color:var(--acc); font-size:20px; }
   .status { text-align:center; font-size:18px; min-height:26px; margin:6px 0; }
-  .timer { height:8px; background:#0d0b16; border-radius:6px; overflow:hidden; margin-bottom:10px; }
-  .timer > div { height:100%; width:0; background:var(--acc); }
+  .timer { position:relative; height:18px; background:#0d0b16; border-radius:9px; overflow:hidden; margin-bottom:8px; border:1px solid var(--line); }
+  .timer > div { height:100%; width:0; background:linear-gradient(90deg, #ffcf3f, #ffb02e); transition:width .15s linear; }
+  .timer > div.low { background:linear-gradient(90deg, #ff5d6c, #ff8a5c); }
+  .timer span { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:#fff; text-shadow:0 1px 2px #000; }
+  .ctrl { display:grid; gap:6px; margin:4px 0 8px; } .ctrl:empty { display:none; }
+  .ctrl button { margin:0; padding:12px; font-size:17px; } .ctrl button.sec { background:#2c2545; color:var(--txt); border:1px solid var(--line); }
+  .ctrl .note { font-size:13px; color:var(--mut); text-align:center; }
   .grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
   .cell { aspect-ratio:1/1; border-radius:10px; border:2px solid var(--line); background:var(--panel); color:var(--txt);
           display:flex; align-items:center; justify-content:center; text-align:center; font-size:12.5px; line-height:1.15; padding:4px;
@@ -82,14 +87,17 @@
   /* móvil girado: cartón grande a la izquierda, información a la derecha */
   @media (orientation: landscape) and (max-height: 600px), (orientation: landscape) and (min-width: 900px) {
     .wrap { max-width: none; padding: 6px 12px; }
-    #game:not([style*="none"]) { display: grid !important; grid-template-columns: 60vw 1fr; gap: 12px; align-items: start; }
+    body { height: 100vh; height: 100dvh; overflow: hidden; }
+    #game:not([style*="none"]) { display: grid !important; grid-template-columns: 60vw 1fr; gap: 12px; align-items: stretch; height: calc(100dvh - 12px); }
+    .colA { display: flex; flex-direction: column; min-height: 0; }
     .colA .top { font-size: 13px; margin: 0 0 2px; } .colA .top b { font-size: 16px; }
-    .colA .timer { height: 5px; margin-bottom: 3px; }
+    .colA .timer { height: 12px; margin-bottom: 3px; } .colA .timer span { font-size: 10px; }
     .colA .status { font-size: 14px; margin: 0 0 4px; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .colA .grid { gap: 5px; grid-template-rows: repeat(4, calc((100vh - 70px) / 4)); }
+    .colA .grid { flex: 1; min-height: 0; gap: 5px; grid-template-rows: repeat(4, minmax(0, 1fr)); }
     .colA .cell { aspect-ratio: auto; font-size: clamp(13px, min(2.2vw, 4.4vh), 24px) !important; }
     .colA .prog { display: none; }
-    .colB { max-height: calc(100vh - 12px); overflow: auto; }
+    .colB { min-height: 0; overflow-y: auto; padding-bottom: 60px; }
+    .colB .ctrl { margin: 0 0 8px; }
     .colB .helpbtn { margin-top: 0; }
     .colB .pots { grid-template-columns: repeat(2, 1fr); }
     /* el botón de pasar, abajo a la derecha (debajo del cartón no cabe) */
@@ -112,8 +120,9 @@
     <div class="banner" id="banner">Reconectando…</div>
     <div class="colA">
       <div class="top"><span id="who"></span><span>Fichas <b id="fichas">0</b> <a href="#" id="btnLeave" style="color:var(--mut);font-size:13px;margin-left:10px">Salir</a></span></div>
-      <div class="timer"><div id="bar"></div></div>
+      <div class="timer" id="timerBox"><div id="bar"></div><span id="barTxt"></span></div>
       <div class="status" id="status"></div>
+      <div class="ctrl" id="ctrl"></div>
       <div class="grid" id="grid"></div>
       <button class="passbtn" id="btnPass" style="display:none">🙅 Paso: no tengo dónde ponerla</button>
       <div class="prog" id="prog"></div>
@@ -233,7 +242,7 @@ function render() {
   $('who').textContent = `${m.name} · ${m.phase === 'lobby' ? 'sala ' + m.code : 'canción ' + m.turn + '/' + m.maxTurns}`;
   $('fichas').textContent = m.fichas;
   const status = $('status');
-  if (m.phase === 'lobby') status.textContent = 'Esperando a que el host empiece…';
+  if (m.phase === 'lobby') status.textContent = 'Cuando estéis todos, pulsad Empezar (aquí o en la tele)';
   else if (m.phase === 'ready') status.innerHTML = (m.theme ? `🎯 Ronda temática: <b>${esc(m.theme)}</b><br>` : '') + `👀 Lee tu cartón · empieza en <b id="readyLeft">${Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000))}</b> s`;
   else if (m.phase === 'final') status.textContent = '🏁 Fin de la partida';
   else if (!m.inGame) status.textContent = 'Entrarás en la próxima ronda';
@@ -245,6 +254,17 @@ function render() {
   }
   else if (m.phase === 'over') status.textContent = `🏁 Fin de la ronda ${m.gameNo} de ${m.games}` + (m.carry && m.carry.length ? ` · pasan: ${m.carry.join(', ')}` : '');
   else status.textContent = 'Siguiente canción en breve…';
+
+  // botones de control: cualquiera puede llevar la partida desde su móvil
+  const B = (c, txt, sec) => `<button class="${sec ? 'sec' : ''}" data-c="${c}">${txt}</button>`;
+  let ctrl = '';
+  if (m.phase === 'lobby') ctrl = B('start', '▶️ Empezar partida') + (m.soundOk ? '' : '<div class="note">Si la tele pide «Activar sonido», tocad su pantalla o pulsad OK en el mando.</div>');
+  else if (m.phase === 'ready') ctrl = B('go', '¡Empezar ya!');
+  else if (m.phase === 'over') ctrl = ((m.gameNo || 0) < (m.games || 1) ? B('next', `▶️ Siguiente ronda (${(m.gameNo || 0) + 1} de ${m.games})`) + B('final', '🏁 Terminar partida', 1) : B('final', '🏆 Ver resultado final')) + B('lobby', '↩️ Volver a la sala', 1);
+  else if (m.phase === 'final') ctrl = B('newSession', '🔁 Nueva partida') + B('lobby', '↩️ Volver a la sala', 1);
+  $('ctrl').innerHTML = ctrl;
+  $('ctrl').querySelectorAll('button').forEach(b => b.onclick = () => { send({ t: 'cmd', c: b.dataset.c }); b.disabled = true; setTimeout(() => { b.disabled = false; }, 2000); if (navigator.vibrate) navigator.vibrate(15); });
+  $('timerBox').style.display = (m.phase === 'clip' || m.phase === 'ready') ? '' : 'none';
 
   // cartón
   const grid = $('grid');
@@ -340,12 +360,20 @@ function tap(i) {
 }
 
 setInterval(() => {
-  const bar = $('bar');
-  if (st && (st.phase === 'clip' || st.phase === 'ready')) bar.style.width = Math.max(0, 100 * (deadlineAt - Date.now()) / totalMs) + '%';
+  const bar = $('bar'), txt = $('barTxt');
+  if (st && (st.phase === 'clip' || st.phase === 'ready')) {
+    const left = Math.max(0, deadlineAt - Date.now());
+    bar.style.width = Math.min(100, 100 * left / totalMs) + '%';
+    bar.className = left < 5000 && st.phase === 'clip' ? 'low' : '';
+    txt.textContent = Math.ceil(left / 1000) + ' s';
+  } else { bar.style.width = '0'; txt.textContent = ''; }
   const rl = document.getElementById('readyLeft'); if (rl && st && st.phase === 'ready') rl.textContent = Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000));
-  else bar.style.width = '0';
 }, 150);
 
+// con el móvil girado, los botones de control van en la columna derecha (en la izquierda no caben con el cartón)
+const LAND = window.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 600px), (orientation: landscape) and (min-width: 900px)') : { matches: false, addListener() {} };
+function placeCtrl() { const c = $('ctrl'); if (LAND.matches) document.querySelector('.colB').prepend(c); else $('status').after(c); }
+(LAND.addEventListener ? LAND.addEventListener('change', placeCtrl) : LAND.addListener(placeCtrl)); placeCtrl();
 MK.injectStyles(); MK.preload();
 if ($('inCode').value && $('inName').value && params.get('code')) $('btnJoin').click();
 </script>

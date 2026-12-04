@@ -69,17 +69,41 @@
   .themetag { background:#3a2c0b; color:var(--acc); border:1px solid #6b5418; border-radius:999px; padding:3px 12px; font-size:16px; }
   select { background:#0d0b16; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:6px; font-size:15px; font-family:inherit; max-width:170px; }
   button.tiny { font-size:14px; padding:6px 12px; }
+  .modalbg { position:fixed; inset:0; background:#000a; display:flex; align-items:center; justify-content:center; z-index:30; padding:2vh 2vw; }
+  .settings { width:min(560px, 96vw); max-height:96vh; overflow:auto; }
+  /* tablet / tele: todo cabe sin desplazar */
+  @media (min-width: 901px) {
+    html, body { height:100%; }
+    body { height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
+    header { flex:none; padding:clamp(4px, 1.1vh, 8px) 20px; } header .logo { height:clamp(28px, 6.5vh, 52px); } h1 { font-size:clamp(18px, 3.4vh, 28px); }
+    main { flex:1; min-height:0; padding:clamp(6px, 1.6vh, 18px) 20px; grid-template-columns:1fr clamp(220px, 25vw, 300px); }
+    .stage { min-height:0; overflow:hidden; gap:clamp(3px, 1.2vh, 14px); padding:clamp(8px, 1.8vh, 18px); }
+    aside { min-height:0; overflow:hidden; } aside > .panel { max-height:100%; overflow-y:auto; overflow-x:hidden; padding:clamp(8px, 1.6vh, 18px); }
+    .num { font-size:clamp(56px, 17vh, 120px); } .big { font-size:clamp(20px, 5.4vh, 40px); } .mid { font-size:clamp(14px, 2.9vh, 22px); }
+    .pens { font-size:clamp(30px, 9vh, 64px); }
+    .mascot { height:clamp(50px, 18vh, 190px); } .art { width:clamp(70px, 21vh, 170px); height:clamp(70px, 21vh, 170px); }
+    button { padding:clamp(6px, 1.5vh, 14px) clamp(12px, 1.6vw, 22px); font-size:clamp(13px, 2.4vh, 18px); }
+    .chip { font-size:clamp(12px, 2.1vh, 16px); padding:clamp(2px, .7vh, 7px) 12px; }
+    .pot { padding:clamp(2px, .7vh, 6px) 4px; font-size:clamp(13px, 2.3vh, 17px); } .pot img { width:clamp(20px, 4.2vh, 34px); height:clamp(20px, 4.2vh, 34px); }
+    .count { font-size:clamp(14px, 2.6vh, 20px); } .count b { font-size:clamp(18px, 3.4vh, 26px); }
+    .prevsong { font-size:clamp(13px, 2.4vh, 18px); padding:clamp(4px, .8vh, 8px) 14px; } .prevsong img { width:clamp(32px, 6.5vh, 52px); height:clamp(32px, 6.5vh, 52px); }
+    .timer { height:clamp(8px, 1.6vh, 16px); } .mk-eq { height:clamp(20px, 5vh, 46px); }
+    .box { max-height:96vh; }
+  }
 </style>
 <script src="keep-awake.js"></script>
 </head>
 <body>
-<header><h1 id="title"></h1><div class="mut" id="headInfo"></div></header>
+<header><h1 id="title"></h1><div style="display:flex;align-items:center;gap:14px"><div class="mut" id="headInfo"></div><button class="sec tiny" id="btnCfg">⚙️ Ajustes</button></div></header>
 <main>
   <section class="panel stage" id="stage"></section>
   <aside>
     <div class="panel"><b>Botes de esta partida</b><div id="pots" style="margin-top:6px"></div></div>
-    <div class="panel" style="margin-top:16px" id="settings">
-      <b>Ajustes</b>
+  </aside>
+</main>
+<div class="modalbg" id="settingsBg" style="display:none">
+    <div class="panel settings" id="settings">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b>Ajustes</b><button class="sec tiny" id="btnCfgClose">Cerrar ✕</button></div>
       <label>Segundos de canción <input type="number" id="cfgClip" value="20" min="8" max="30"></label>
       <label>Segundos extra para escribir <input type="number" id="cfgExtra" value="5" min="0" max="15"></label>
       <label>Segundos para cantar premio (0 = manual) <input type="number" id="cfgAuto" value="8" min="0" max="60"></label>
@@ -104,8 +128,7 @@
       <div class="small mut" id="dbInfo" style="margin-top:8px"></div>
       <input type="file" id="fileIn" accept=".json" style="display:none">
     </div>
-  </aside>
-</main>
+</div>
 <div id="modal"></div>
 <audio id="audio" preload="auto"></audio>
 
@@ -497,13 +520,14 @@ function render() {
   } else if (S.phase === 'reveal' || S.phase === 'over') {
     const s = S.song, cats = matchingCats(s);
     st.innerHTML = `
+      ${S.phase === 'over' ? `<div class="prevsong">${S.meta.art ? `<img src="${esc(S.meta.art)}" alt="">` : ''}<div><span class="mut">Última (${n}):</span> <b>${esc(s.titulo)}</b><br>${esc(s.artista)} · ${s.anio}</div></div>` : `
       <div class="mut mid">Canción <b style="color:var(--acc)">${n}</b></div>
       ${S.meta.art ? `<img class="art" src="${esc(S.meta.art)}" alt="">` : `<img class="mascot" src="img_mk/mk_mascota_escucha.png" alt="">`}
       <div class="big">${esc(s.titulo)}</div>
       <div class="mid">${esc(s.artista)} · ${s.anio}</div>
       <div class="mut">Encaja en:</div>
-      <div class="chips">${cats.map(c => `<span class="chip ${c.dificil ? 'hard' : ''}">${c.dificil ? '▲ ' : ''}${esc(c.label)}</span>`).join('')}</div>
-      <div class="row">${S.meta.url ? `<a class="small" href="${esc(S.meta.url)}" target="_blank" rel="noopener">Escuchar en Apple Music</a>` : ''}
+      <div class="chips">${cats.map(c => `<span class="chip ${c.dificil ? 'hard' : ''}">${c.dificil ? '▲ ' : ''}${esc(c.label)}</span>`).join('')}</div>`}
+      <div class="row" ${S.phase === 'over' ? 'style="display:none"' : ''}>${S.meta.url ? `<a class="small" href="${esc(S.meta.url)}" target="_blank" rel="noopener">Escuchar en Apple Music</a>` : ''}
         ${S.banned.has(s.id) ? '<span class="small mut">🚫 Vetada: no volverá a salir</span>' : '<button class="sec tiny" id="bBan">🚫 Esta canción está mal</button>'}</div>
       ${S.phase === 'over' ? `<img class="mascot mk-bob" src="img_mk/mk_mascota_celebra.png" alt="">` : ''}
       ${S.phase === 'over' ? `<div class="big" style="margin-top:8px">🏁 Fin de la partida</div>
@@ -530,7 +554,8 @@ function render() {
     const w = S.gameWon[p];
     return `<div class="pot ${w ? 'won' : ''}"><span><img src="${MK.prize(p)}" alt="">${C.POT_LABEL[p]}</span><span class="st">${w ? 'Ganado (canción ' + w + ')' : 'En juego'}</span></div>`;
   }).join('');
-  $('settings').style.display = (S.phase === 'setup' || S.phase === 'over') ? '' : 'none';
+  $('btnCfg').style.display = (S.phase === 'setup' || S.phase === 'over') ? '' : 'none';
+  if (S.phase !== 'setup' && S.phase !== 'over') $('settingsBg').style.display = 'none';
 }
 const pendingPots = () => C.POTS.filter(p => !S.gameWon[p]);
 function confirmEnd() { return S._confirmEnd ? true : (S._confirmEnd = true, setTimeout(() => S._confirmEnd = false, 3000), $('bEnd').textContent = '¿Seguro? Toca otra vez', false); }
@@ -630,6 +655,9 @@ function renderPicker() {
 function showModal(html) { $('modal').innerHTML = `<div class="modal"><div class="box">${html}</div></div>`; }
 function closeModal() { const had = !!$('modal').innerHTML; $('modal').innerHTML = ''; if (had && S.phase !== 'loading') render(); }
 
+$('btnCfg').onclick = () => { $('settingsBg').style.display = 'flex'; };
+$('btnCfgClose').onclick = () => { $('settingsBg').style.display = 'none'; };
+$('settingsBg').onclick = e => { if (e.target.id === 'settingsBg') $('settingsBg').style.display = 'none'; };
 loadSongs();
 render();
 </script>

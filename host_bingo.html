@@ -66,13 +66,49 @@
   .prevsong { display:flex; align-items:center; gap:12px; background:#0006; border:1px solid var(--line); border-radius:14px; padding:8px 14px; font-size:18px; text-align:left; max-width:90%; }
   .prevsong img { width:56px; height:56px; border-radius:8px; }
   .hurry { color:var(--acc); font-size:22px; font-weight:700; animation:mk-pop .4s; }
+  .modalbg { position:fixed; inset:0; background:#000a; display:flex; align-items:center; justify-content:center; z-index:30; padding:2vh 2vw; }
+  .settings { width:min(560px, 96vw); max-height:96vh; overflow:auto; }
+  .nowplay { font-size:clamp(13px, 2.2vh, 18px); color:var(--mut); } .nowplay b { color:var(--txt); }
+  .rk { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:2px 18px; width:min(640px, 100%); font-size:clamp(13px, 2.3vh, 20px); }
+  .rk .medal { font-size:1em; }
+  .rk div { display:flex; justify-content:space-between; border-bottom:1px solid var(--line); padding:2px 4px; } .rk b { color:var(--acc); }
+  /* Pantalla de tele / tablet / ordenador: todo cabe sin desplazar */
+  @media (min-width: 761px) {
+    html, body { height:100%; }
+    body { height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
+    header { flex:none; padding:clamp(4px, 1.2vh, 14px) 24px; }
+    h1 img.logo { height:clamp(28px, 6.5vh, 52px); } h1 { font-size:clamp(16px, 3vh, 22px); }
+    .code { font-size:clamp(14px, 2.6vh, 20px); } .code b { font-size:clamp(20px, 4.6vh, 34px); }
+    main { flex:1; min-height:0; grid-template-columns:1fr clamp(230px, 26vw, 340px); gap:clamp(10px, 1.6vw, 20px); padding:clamp(6px, 1.6vh, 20px) clamp(10px, 2vw, 24px); }
+    .stage { min-height:0; overflow:hidden; gap:clamp(3px, 1.2vh, 14px); padding:clamp(8px, 1.8vh, 18px); }
+    aside { min-height:0; overflow:hidden; display:flex; flex-direction:column; }
+    aside > .panel { min-height:0; overflow-y:auto; overflow-x:hidden; padding:clamp(8px, 1.6vh, 18px); }
+    .pots { grid-template-columns:repeat(2, minmax(0, 1fr)); } .pot { min-width:0; overflow:hidden; } .pot img { width:clamp(18px, 3.4vh, 26px); height:clamp(18px, 3.4vh, 26px); margin-right:3px; }
+    .big { font-size:clamp(20px, 5.4vh, 44px); } .mid { font-size:clamp(14px, 2.8vh, 24px); }
+    .mascot { height:clamp(54px, 18vh, 210px); }
+    .qr { padding:clamp(6px, 1.4vh, 14px); } .qr svg { width:clamp(110px, 31vh, 260px); height:clamp(110px, 31vh, 260px); }
+    .reveal img { width:clamp(70px, 20vh, 180px); height:clamp(70px, 20vh, 180px); }
+    button { padding:clamp(6px, 1.4vh, 12px) clamp(12px, 1.6vw, 20px); font-size:clamp(13px, 2.3vh, 17px); }
+    .chip { font-size:clamp(12px, 2vh, 16px); padding:clamp(2px, .6vh, 6px) 10px; }
+    .awards { font-size:clamp(14px, 2.4vh, 20px); } .awards li { margin:2px 0; } .awards img { width:clamp(24px, 4.4vh, 44px); height:clamp(24px, 4.4vh, 44px); }
+    .pots { gap:clamp(4px, .8vh, 8px); margin-bottom:clamp(6px, 1.4vh, 16px); }
+    .pot { padding:clamp(4px, .8vh, 8px) 8px; font-size:clamp(12px, 2.1vh, 16px); }
+    table { font-size:clamp(13px, 2.3vh, 17px); } td { padding:clamp(2px, .6vh, 6px) 4px; }
+    .qrsmall { margin-top:clamp(6px, 1.2vh, 14px); } .qrsmall .qr svg { width:clamp(60px, 13vh, 96px); height:clamp(60px, 13vh, 96px); }
+    .timer { height:clamp(8px, 1.4vh, 14px); }
+    .mk-eq { height:clamp(22px, 5vh, 46px); }
+    .prevsong { font-size:clamp(13px, 2.3vh, 18px); padding:clamp(4px, .8vh, 8px) 14px; } .prevsong img { width:clamp(34px, 6.5vh, 56px); height:clamp(34px, 6.5vh, 56px); }
+    .stat { font-size:clamp(12px, 2.1vh, 16px); padding:clamp(4px, .8vh, 8px) 12px; } .stat .i { font-size:clamp(18px, 3.6vh, 28px); }
+    .wchip { font-size:clamp(13px, 2.2vh, 17px); }
+    .lobbyrow { gap:clamp(12px, 2.4vw, 28px); }
+  }
 </style>
 <script src="keep-awake.js"></script>
 </head>
 <body>
 <header>
   <h1><img class="logo" src="img_mk/mk_logo.png" alt=""><span class="ttl">Musi<em>kino</em></span></h1>
-  <div class="code" id="codeBox">Conectando…</div>
+  <div style="display:flex;align-items:center;gap:14px"><div class="code" id="codeBox">Conectando…</div><button class="sec tiny" id="btnCfg">⚙️ Ajustes</button></div>
 </header>
 <main>
   <section class="panel stage" id="stage"></section>
@@ -82,8 +118,11 @@
       <table id="board"></table>
       <div class="qrsmall" id="lateQr"></div>
     </div>
-    <div class="panel" style="margin-top:16px" id="settings">
-      <b>Ajustes</b>
+  </aside>
+</main>
+<div class="modalbg" id="settingsBg" style="display:none">
+    <div class="panel settings" id="settings">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b>Ajustes</b><button class="sec tiny" id="btnCfgClose">Cerrar ✕</button></div>
       <label>Segundos de fragmento <input type="number" id="cfgClip" value="15" min="8" max="30"></label>
       <label>Segundos extra para marcar <input type="number" id="cfgExtra" value="3" min="0" max="10"></label>
       <label>Segundos mostrando la solución antes de la siguiente (0 = manual) <input type="number" id="cfgAuto" value="3" min="0" max="60"></label>
@@ -96,8 +135,12 @@
       <div class="small mut" id="dbInfo"></div>
       <input type="file" id="fileIn" accept=".json" style="display:none">
     </div>
-  </aside>
-</main>
+</div>
+<div class="modalbg" id="unlock" style="display:none"><div class="panel" style="text-align:center;max-width:520px">
+  <img class="mascot mk-bob" src="img_mk/mk_mascota_escucha.png" alt="" style="height:140px">
+  <div class="big">🔊 Activar el sonido</div>
+  <div class="mid mut">El navegador necesita que toques la pantalla (o pulses OK en el mando) una vez para poder poner música.</div>
+  <div class="row" style="margin-top:12px"><button id="btnUnlock">Activar sonido</button></div></div></div>
 <audio id="audio" preload="auto"></audio>
 
 <script>
@@ -254,6 +297,17 @@ function onMsg(conn, msg) {
   }
   const p = [...S.players.values()].find(x => x.conn === conn);
   if (!p) return;
+  // botones de control desde cualquier móvil (empezar, siguiente ronda, terminar, volver a la sala…)
+  if (msg.t === 'cmd') {
+    const c = msg.c;
+    if (c === 'start' && S.phase === 'lobby' && S.songs.length) { if (!S.unlocked) return showUnlock(); startGame(); }
+    else if (c === 'go' && S.phase === 'ready') nextTurn();
+    else if (c === 'next' && S.phase === 'over' && (S.gameNo || 0) < cfg().games) startGame();
+    else if (c === 'final' && S.phase === 'over') endSession();
+    else if (c === 'lobby' && (S.phase === 'over' || S.phase === 'final')) toLobby();
+    else if (c === 'newSession' && S.phase === 'final') newSession();
+    return;
+  }
   if (msg.t === 'mark' || msg.t === 'pass') {
     if (S.phase !== 'clip' || Date.now() > S.deadline || !p.inGame) return;
     if (msg.t === 'pass') { p.mark = null; p.passed = !!msg.on; }
@@ -294,6 +348,7 @@ function sendState(p) {
   const showReveal = (S.phase === 'reveal' || S.phase === 'over') && S.reveal;
   const msg = {
     t: 'state', phase: S.phase, code: S.code, name: p.name, turn: S.turn, maxTurns: cfg().max,
+    soundOk: !!S.unlocked, gameNo2: S.gameNo || 0,
     remainingMs: (S.phase === 'clip' || S.phase === 'ready') ? Math.max(0, S.deadline - Date.now()) : 0,
     totalMs: S.phase === 'ready' ? cfg().read * 1000 : (cfg().clip + cfg().extra) * 1000,
     gameNo: S.gameNo || 0, games: cfg().games, theme: S.theme !== 'mix' && S.phase !== 'lobby' ? C.themeOf(S.theme).label : '', carry: pendingPots().map(k => C.POT_LABEL[k]),
@@ -341,8 +396,54 @@ function dealCard(p) {
   p.cats = C.makeCard(S.songs, Math.random, S.combos, S.pools);
   p.cells = Array(16).fill('free'); p.streak = 0; p.hard = 0; p.mark = null; p.inGame = true;
 }
+// ---------------- Música mientras se espera (sala, fin de ronda, final) ----------------
+const bgm = new Audio(); bgm.preload = 'auto'; bgm.volume = 0.55;
+const waiting = () => ['lobby', 'over', 'final'].includes(S.phase);
+// Los navegadores no dejan sonar nada hasta que alguien toca la página una vez (en la tele: OK en el mando).
+// Con un toque basta para toda la sesión. Si el navegador ya lo permite (sitio usado a menudo), no hace falta.
+function setUnlocked() {
+  if (S.unlocked) return;
+  S.unlocked = true; $('unlock').style.display = 'none';
+  try { const ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {}
+  broadcast(); render(); lobbyMusic();
+}
+function unlockAudio(fromGesture) {
+  if (S.unlocked) return;
+  if (fromGesture === true) return setUnlocked();
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'running') { ac.close(); return setUnlocked(); }
+    ac.close();
+  } catch {}
+  showUnlock();
+}
+function showUnlock() { if (!S.unlocked) $('unlock').style.display = 'flex'; }
+['click', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { if (!S.unlocked) unlockAudio(true); }, true));
+async function lobbyMusic() {
+  if (!S.unlocked || !waiting() || !S.songs.length || S.bgmBusy) return;
+  if (S.phase !== 'lobby' && !audio.paused) { clearTimeout(S.bgmT); S.bgmT = setTimeout(lobbyMusic, 4000); return; }   // deja acabar la última canción
+  S.bgmBusy = true;
+  try {
+    for (let k = 0; k < 5; k++) {
+      const song = C.pickSongThemed(S.songs, new Set(S.history), [], Math.random, [], noPlay(), S.history, 'mix');
+      if (!song) break;
+      try {
+        const meta = await resolveSong(song);
+        if (!waiting()) break;
+        S.history.push(song.id); saveHistory();          // así no sale luego en la partida
+        bgm.src = meta.preview; bgm.currentTime = 0; await bgm.play();
+        S.nowPlaying = song; renderNowPlaying(); break;
+      } catch { S.failed.add(song.id); }
+    }
+  } finally { S.bgmBusy = false; }
+}
+bgm.onended = () => { S.nowPlaying = null; renderNowPlaying(); lobbyMusic(); };
+function stopLobbyMusic() { bgm.pause(); S.nowPlaying = null; clearTimeout(S.bgmT); }
+function renderNowPlaying() { const el = $('nowPlay'); if (el) el.innerHTML = S.nowPlaying && !bgm.paused ? `♪ Sonando: <b>${esc(S.nowPlaying.titulo)}</b> · ${esc(S.nowPlaying.artista)}` : ''; }
+
 function startGame() {
   if (!S.songs.length || !S.players.size) return;
+  stopLobbyMusic();
   audio.play().catch(() => {}); audio.pause();          // desbloquea audio con el clic
   S.gameWon = {}; S.turn = 0; S.played = new Set(S.history); S.reveal = null; S.roundSongs = []; S.pre = null;
   S.theme = cfg().theme;
@@ -380,6 +481,8 @@ function endSession() {
   if (rk.length) MK.celebrate({ pot: 'final', title: wn.length > 1 ? '¡Empate!' : '¡Gana ' + esc(rk[0].name) + '!', subtitle: (wn.length > 1 ? esc(yJoin(wn.map(x => x.name))) + ' · ' : '') + rk[0].fichas + ' fichas' }, { ms: 4000 });
   broadcast(); render();
 }
+function toLobby() { if (S.phase === 'final') return newSession();   // tras el final, la sala empieza de cero
+  audio.pause(); clearTimeout(S.autoId); S.phase = 'lobby'; S.reveal = null; for (const p of S.players.values()) p.inGame = false; broadcast(); render(); }
 function newSession() {
   for (const p of S.players.values()) { p.fichas = cfg().fichas; p.inGame = false; p.cats = null; p.cells = null; }
   C.POTS.forEach(p => S.pots[p] = 0);
@@ -388,6 +491,7 @@ function newSession() {
 }
 
 async function nextTurn() {
+  stopLobbyMusic();
   clearTimeout(S.autoId); clearTimeout(S.readyId); clearInterval(S.timerId);
   const c = cfg();
   if (S.turn >= c.max) return endGame('Se alcanzó el máximo de canciones de la ronda');
@@ -523,15 +627,16 @@ function render() {
   const playerUrl = location.href.replace(/host_bingo\.html.*$/, 'player_bingo.html') + (S.code ? '?code=' + S.code : '');
   if (S.phase === 'lobby') {
     st.innerHTML = `
-      <div class="mut mid">Escanead el QR o entrad desde el móvil en</div>
+      <div class="mut mid">Escanead el QR o entrad desde el móvil en <b style="color:var(--txt)">${esc(playerUrl.replace(/^https?:\/\//, '').replace(/\?.*$/, ''))}</b></div>
       <div class="lobbyrow"><img class="mascot mk-bob" src="img_mk/mk_mascota_escucha.png" alt="">${S.code ? `<div class="qr">${qrSvg(playerUrl)}</div>` : ''}</div>
-      <div class="mid"><b>${esc(playerUrl)}</b></div>
-      <div class="big">${players.length} jugador${players.length === 1 ? '' : 'es'}</div>
+      <div class="big">${players.length} jugador${players.length === 1 ? '' : 'es'} <span class="mid mut">· cualquiera puede empezar desde su móvil</span></div>
       <div class="chips">${players.map(p => `<span class="chip ${p.online ? '' : 'off'}">${esc(p.name)}</span>`).join('')}</div>
+      <div class="nowplay" id="nowPlay"></div>
       <div class="row"><button id="btnStart" ${players.some(p => p.online) && S.songs.length ? '' : 'disabled'}>Empezar partida</button>
         ${players.some(p => !p.online) ? '<button class="sec" id="btnPurge">Quitar desconectados</button>' : ''}
         <button class="sec" id="btnNewRoom">Sala nueva</button></div>`;
     $('btnStart').onclick = startGame;
+    renderNowPlaying();
     if ($('btnPurge')) $('btnPurge').onclick = () => { for (const [k, p] of S.players) if (!p.online) S.players.delete(k); render(); };
     $('btnNewRoom').onclick = () => { for (const p of S.players.values()) { try { p.conn && p.conn.close(); } catch {} } S.players.clear(); try { S.peer.destroy(); } catch {} startPeer(); render(); };
   } else if (S.phase === 'ready') {
@@ -548,15 +653,18 @@ function render() {
     const rk = players.slice().sort((a, b) => b.fichas - a.fichas);
     const L = S.leftover || { total: 0, each: 0 };
     st.innerHTML = `
-      <img class="mascot mk-bob" src="img_mk/mk_mascota_celebra.png" alt="" style="height:min(150px, 18vh)">
+      <img class="mascot mk-bob" src="img_mk/mk_mascota_celebra.png" alt="" style="height:clamp(40px, 12vh, 150px)">
       ${(() => { const w = rk.filter(x => rk.length && x.fichas === rk[0].fichas); return `<div class="big">🏆 ${w.length > 1 ? 'Empate: ' + esc(yJoin(w.map(x => x.name))) : (rk[0] ? esc(rk[0].name) + ' gana la partida' : '')}</div>`; })()}
       ${L.total ? `<div class="mut">Quedaban ${L.total} fichas en los botes: se han repartido ${L.each} a cada jugador.</div>` : ''}
       <div class="finalwrap">
-        <table style="max-width:460px;font-size:20px">${rk.map((p, i) => `<tr><td><span class="medal">${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'}</span>${esc(p.name)}</td><td class="n">${p.fichas}</td></tr>`).join('')}</table>
+        <div class="rk">${rk.map((p, i) => `<div><span><span class="medal">${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'}</span>${esc(p.name)}</span><b>${p.fichas}</b></div>`).join('')}</div>
         ${statsSummary().length ? `<div class="stats">${statsSummary().map(x => `<div class="stat mk-pop"><span class="i">${x.icon}</span><div><b>${x.label}</b><br>${esc(x.txt)}</div></div>`).join('')}</div>` : ''}
       </div>
-      <div class="row"><button id="btnNewSession">Nueva partida</button></div>`;
+      <div class="nowplay" id="nowPlay"></div>
+      <div class="row"><button id="btnNewSession">Nueva partida</button><button class="sec" id="btnLobby2">Volver a la sala</button></div>`;
     $('btnNewSession').onclick = newSession;
+    $('btnLobby2').onclick = toLobby;
+    renderNowPlaying();
   } else if (S.phase === 'clip') {
     const ing = players.filter(p => p.inGame);
     st.innerHTML = `
@@ -579,7 +687,9 @@ function render() {
   } else if (S.phase === 'reveal' || S.phase === 'over') {
     const R = S.reveal ? S.reveal.pub : null;
     const ranking = players.slice().sort((a, b) => b.fichas - a.fichas);
-    st.innerHTML = (R ? `
+    st.innerHTML = (R && S.phase === 'over' ? `
+      <div class="prevsong">${R.art ? `<img src="${esc(R.art)}" alt="">` : ''}<div><span class="mut">Última:</span> <b>${esc(R.titulo)}</b><br>${esc(R.artista)} · ${R.anio}</div></div>
+      ${R.awards.length ? `<ul class="awards">${R.awards.map((a, i) => `<li class="mk-pop">${R.awardPots && R.awardPots[i] ? `<img src="${MK.prize(R.awardPots[i])}" alt="">` : ''}${esc(a)}</li>`).join('')}</ul>` : ''}` : R ? `
       <div class="reveal">${R.art ? `<img src="${esc(R.art)}" alt="">` : ''}</div>
       <div class="big">${esc(R.titulo)}</div>
       <div class="mid">${esc(R.artista)} · ${R.anio}</div>
@@ -589,11 +699,12 @@ function render() {
       <div class="row" style="margin-top:2px">${R.url ? `<a class="small" href="${esc(R.url)}" target="_blank" rel="noopener">Escuchar en Apple Music</a>` : ''}
         ${S.song && !S.banned.has(S.song.id) ? `<button class="sec tiny" id="btnBan">🚫 Esta canción está mal</button>` : S.song ? '<span class="small mut">🚫 Vetada: no volverá a salir</span>' : ''}</div>` : '') +
       (S.phase === 'over' ? `
-      <img class="mascot mk-bob" src="img_mk/mk_mascota_celebra.png" alt="" style="margin-top:6px">
+      <img class="mascot mk-bob" src="img_mk/mk_mascota_celebra.png" alt="" style="height:clamp(40px, 11vh, 160px)">
       <div class="big">Fin de la ronda</div>
       <div class="mut">Ronda ${S.gameNo} de ${cfg().games}${S.overReason ? ' · ' + esc(S.overReason) : ''}</div>
       ${pendingPots().length ? `<div class="mut">Pasan a la siguiente ronda: ${pendingPots().map(k => C.POT_LABEL[k] + ' (' + S.pots[k] + ')').join(', ')}</div>` : ''}
-      <table style="max-width:420px">${ranking.map((p, i) => `<tr><td><span class="medal">${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'}</span>${esc(p.name)}</td><td class="n">${p.fichas}</td></tr>`).join('')}</table>
+      <div class="rk">${ranking.map((p, i) => `<div><span><span class="medal">${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'}</span>${esc(p.name)}</span><b>${p.fichas}</b></div>`).join('')}</div>
+      <div class="nowplay" id="nowPlay"></div>
       <div class="row">${(S.gameNo || 0) < cfg().games
         ? `<button id="btnNew">Siguiente ronda (${(S.gameNo || 0) + 1} de ${cfg().games})</button><button class="sec" id="btnFinal">Terminar partida</button>`
         : `<button id="btnFinal">Ver resultado final</button>`}<button class="sec" id="btnLobby">Volver a la sala</button></div>` : `
@@ -603,17 +714,25 @@ function render() {
     if ($('btnEnd')) $('btnEnd').onclick = () => endGame('Ronda terminada por el host');
     if ($('btnNew')) $('btnNew').onclick = startGame;
     if ($('btnFinal')) $('btnFinal').onclick = endSession;
-    if ($('btnLobby')) $('btnLobby').onclick = () => { audio.pause(); S.phase = 'lobby'; S.reveal = null; for (const p of S.players.values()) p.inGame = false; broadcast(); render(); };
+    if ($('btnLobby')) $('btnLobby').onclick = toLobby;
+    renderNowPlaying();
   }
   // Botes y marcador
   $('pots').innerHTML = C.POTS.map(p => `<div class="pot ${S.gameWon[p] && S.phase !== 'lobby' ? 'won' : ''}"><img src="${MK.prize(p)}" alt="">${C.POT_LABEL[p]} <b>${S.pots[p]}</b></div>`).join('');
   $('board').innerHTML = publicBoard().map(b => `<tr class="${b.online ? '' : 'off'}"><td>${esc(b.name)}${b.lines ? ` <span class="mut small">· ${b.lines} lín.</span>` : ''}</td><td class="n">${b.fichas}</td></tr>`).join('')
     || '<tr><td class="mut">Sin jugadores todavía</td></tr>';
-  $('settings').style.display = ['lobby', 'over', 'final'].includes(S.phase) ? '' : 'none';
+  $('btnCfg').style.display = waiting() ? '' : 'none';
+  if (!waiting()) $('settingsBg').style.display = 'none';
+  if (waiting() && S.unlocked && !S.nowPlaying && !S.bgmBusy) lobbyMusic();
   $('lateQr').innerHTML = S.phase !== 'lobby' && S.code ? `<div class="qr">${qrSvg(playerUrl)}</div><div>¿Llegas tarde?<br>Escanea para unirte<br><b style="color:var(--acc)">${S.code}</b></div>` : '';
 }
 
+$('btnCfg').onclick = () => { $('settingsBg').style.display = 'flex'; };
+$('btnCfgClose').onclick = () => { $('settingsBg').style.display = 'none'; };
+$('settingsBg').onclick = e => { if (e.target.id === 'settingsBg') $('settingsBg').style.display = 'none'; };
+$('btnUnlock').onclick = () => unlockAudio(true);
 MK.injectStyles(); MK.preload();
+setTimeout(unlockAudio, 600);      // si el navegador ya permite sonido (p. ej. por uso previo), no hace falta tocar nada
 loadSongs();
 startPeer();
 render();

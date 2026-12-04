@@ -9,16 +9,17 @@
 <style>
   * { box-sizing:border-box; }
   body { margin:0; min-height:100vh; font-family:"Fredoka",system-ui,sans-serif; color:#f1eefb; background:#14111f url(img_mk/mk_fondo.jpg) center/cover fixed;
-         display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; }
-  h1 { display:flex; align-items:center; gap:12px; font-size:48px; margin:0 0 6px; } h1 img { height:90px; } h1 em { color:#ffcf3f; font-style:normal; }
-  .sub { color:#a59fc0; font-size:18px; margin-bottom:22px; }
-  .mascot { height:170px; margin-bottom:10px; }
+         display:flex; flex-direction:column; align-items:center; justify-content:center; padding:clamp(8px, 2.5vh, 24px); text-align:center; }
+  h1 { display:flex; align-items:center; gap:12px; font-size:clamp(28px, 7vh, 48px); margin:0 0 4px; } h1 img { height:clamp(44px, 12vh, 90px); } h1 em { color:#ffcf3f; font-style:normal; }
+  .sub { color:#a59fc0; font-size:clamp(14px, 2.6vh, 18px); margin-bottom:clamp(8px, 2.6vh, 22px); }
+  .mascot { height:clamp(60px, 18vh, 170px); margin-bottom:4px; }
   .modes { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:16px; width:min(900px, 100%); }
-  a.mode { display:block; text-decoration:none; color:inherit; background:#1f1a30e8; border:1px solid #342c4f; border-radius:18px; padding:20px; transition:transform .15s, border-color .15s; }
+  a.mode { display:block; text-decoration:none; color:inherit; background:#1f1a30e8; border:1px solid #342c4f; border-radius:18px; padding:clamp(10px, 2.4vh, 20px); transition:transform .15s, border-color .15s; }
   a.mode:hover { transform:translateY(-3px); border-color:#ffcf3f; }
-  a.mode b { display:block; font-size:22px; color:#ffcf3f; margin-bottom:6px; }
+  a.mode b { display:block; font-size:clamp(17px, 3.2vh, 22px); color:#ffcf3f; margin-bottom:6px; }
   a.mode span { color:#c9c3e0; font-size:15px; line-height:1.35; }
-  .foot { margin-top:18px; color:#a59fc0; font-size:14px; }
+  @media (max-width: 600px) { .modes { gap:8px; } a.mode span { font-size:13px; } .mascot { display:none; } }
+  .foot { margin-top:clamp(6px, 2vh, 18px); color:#a59fc0; font-size:14px; }
   .foot a { color:#a59fc0; }
 </style>
 </head>
