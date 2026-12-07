@@ -66,6 +66,10 @@
   .stat { display:flex; gap:8px; align-items:center; background:#2c2545; border-radius:10px; padding:6px 10px; font-size:13.5px; } .stat .i { font-size:22px; }
   .prev { font-size:14px; text-align:left; } .prev .res { font-size:15px; margin-left:4px; }
   .hurry { color:var(--acc); font-size:16px; }
+  .glosstip { position:fixed; left:10px; right:10px; bottom:12px; z-index:40; background:#2c2545f5; border:1px solid var(--acc); border-radius:14px; padding:12px 14px; font-size:15px; line-height:1.35; box-shadow:0 8px 24px #000c; }
+  .glosstip b { color:var(--acc); font-size:16px; }
+  .gl { display:flex; gap:10px; padding:7px 0; border-bottom:1px solid var(--line); font-size:13.5px; line-height:1.35; text-align:left; } .gl span { font-size:20px; }
+  .gl b { color:var(--txt); }
   .passbtn { background:#2c2545; color:var(--txt); border:1px solid var(--line); font-size:16px; padding:11px; margin-top:8px; }
   .passbtn.on { background:#4a3a12; border-color:var(--acc); color:var(--acc); }
   .pot small { display:block; color:var(--mut); font-size:11px; line-height:1.25; margin-top:2px; }
@@ -136,11 +140,15 @@
     </div>
   </div>
 </div>
+<div class="glosstip" id="glossTip" style="display:none" onclick="this.style.display='none'"></div>
 <div class="help" id="help" style="display:none"><div class="in">
   <h2>¿Cómo se gana?</h2>
   <div class="mut small">Los premios se dan solos al revelar cada canción: solo cuentan las casillas acertadas (en verde). Una partida tiene varias rondas; los botes que nadie gana pasan a la ronda siguiente y al final de la partida se reparte lo que quede.</div>
   <div id="rules"></div>
-  <p class="mut small">Las casillas con borde morado son las difíciles (Banda sonora, One-hit wonder y Canción del verano) y cuentan para Experto. «Cantautor»: solista que compone sus propias canciones. «Grupo o dúo»: banda o dúo, no solistas ni colaboraciones.</p>
+  <p class="mut small">Las casillas con borde morado son las difíciles (Banda sonora, One-hit wonder y Canción del verano) y cuentan para Experto.</p>
+  <h2 style="margin-top:14px">¿Qué significa cada casilla?</h2>
+  <div class="mut small">Antes de que empiece la canción (o cuando no está sonando) puedes tocar cualquier casilla de tu cartón para ver su explicación.</div>
+  <div id="gloss"></div>
   <button id="btnHelpClose">Cerrar</button>
 </div></div>
 <script>
@@ -243,7 +251,7 @@ function render() {
   $('fichas').textContent = m.fichas;
   const status = $('status');
   if (m.phase === 'lobby') status.textContent = 'Cuando estéis todos, pulsad Empezar (aquí o en la tele)';
-  else if (m.phase === 'ready') status.innerHTML = (m.theme ? `🎯 Ronda temática: <b>${esc(m.theme)}</b><br>` : '') + `👀 Lee tu cartón · empieza en <b id="readyLeft">${Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000))}</b> s`;
+  else if (m.phase === 'ready') status.innerHTML = (m.theme ? `🎯 Ronda temática: <b>${esc(m.theme)}</b><br>` : '') + `👀 Lee tu cartón · empieza en <b id="readyLeft">${Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000))}</b> s<br><span class="small mut">Toca una casilla para ver qué significa</span>`;
   else if (m.phase === 'final') status.textContent = '🏁 Fin de la partida';
   else if (!m.inGame) status.textContent = 'Entrarás en la próxima ronda';
   else if (m.phase === 'clip') {
@@ -349,7 +357,32 @@ $('btnPass').onclick = () => {
   if (navigator.vibrate) navigator.vibrate(15);
   render();
 };
+// Qué significa cada casilla (se ve al tocarla cuando no suena la canción, y en «¿Cómo se gana?»)
+const GLOSS = [
+  ['Cantautor', '🎙️', 'Canta un solista que compone sus propias canciones y al que se conoce como cantautor: Sabina, Serrat, Drexler, Perales, Pablo Alborán, Bob Dylan, Ed Sheeran… Cuenta para todas las canciones de ese artista, aunque sea movida. No valen los grupos (Estopa) ni los cantantes que interpretan canciones de otros (Céline Dion, Raphael, Julio Iglesias).'],
+  ['Grupo o dúo', '👥', 'La canta una banda o un dúo estable: Mecano, Queen, Estopa, Simon & Garfunkel, Andy y Lucas… No vale un solista, ni una colaboración puntual entre solistas (Lady Gaga & Bradley Cooper).'],
+  ['One-hit wonder', '☝️', 'Artista conocido por un único gran éxito, que después no volvió a tener otro: «Aserejé», «Mambo No. 5» de Lou Bega, «Black Betty», «Dragostea din tei», «Tarzan Boy»…'],
+  ['Canción del verano', '🏖️', 'Una de las grandes canciones del verano en España, de las que sonaban sin parar en chiringuitos y fiestas: «La barbacoa», «Aserejé», «Vamos a la playa», «Playa del Inglés»…'],
+  ['Banda sonora', '🎬', 'Canción o tema famoso por una película o serie: «My Heart Will Go On» (Titanic), «Eye of the Tiger» (Rocky), Star Wars, la sintonía de Friends o de Verano azul…'],
+  ['Otro idioma', '🌍', 'Cantada en un idioma que no es castellano ni inglés: italiano, francés, portugués, alemán, japonés… Por ejemplo «Nel blu dipinto di blu (Volare)», «La vie en rose», «99 Luftballons» o «Mas que nada». Las canciones en catalán no cuentan para ninguna casilla de idioma.'],
+  ['En castellano', '🇪🇸', 'La letra está en castellano (de España o de Latinoamérica).'],
+  ['En inglés', '🇬🇧', 'La letra está en inglés. Las instrumentales no cuentan para ningún idioma.'],
+  ['Pop', '🎤', 'Música pop: melódica y comercial, incluidas las baladas de cantantes que no son cantautores.'],
+  ['Rock', '🎸', 'Rock en todas sus variantes: rock and roll, heavy, punk, indie, grunge, rock español…'],
+  ['Dance / Electrónica', '🪩', 'Para bailar en la discoteca: disco, eurodance, house, electrónica, twist…'],
+  ['Latino', '💃', 'Ritmos latinos: reguetón, salsa, bachata, merengue, cumbia, bolero, ranchera, mambo, pop latino…'],
+  ['Hip-hop / R&B', '🎧', 'Rap, hip-hop, R&B, soul y funk.'],
+  ['Años…', '📅', 'Año en que salió la canción. «Años 40 y 50» incluye todo lo anterior a 1960.'],
+];
+$('gloss').innerHTML = GLOSS.map(g => `<div class="gl"><span>${g[1]}</span><div><b>${esc(g[0])}</b><br>${esc(g[2])}</div></div>`).join('');
+const glossOf = label => GLOSS.find(g => g[0] === label) || (/^Años/.test(label) ? GLOSS[GLOSS.length - 1] : null);
+function showGloss(label) {
+  const g = glossOf(label); if (!g) return;
+  const t = $('glossTip'); t.innerHTML = `<b>${g[1]} ${esc(label)}</b><br>${esc(g[2])}`; t.style.display = 'block';
+  clearTimeout(showGloss.t); showGloss.t = setTimeout(() => { t.style.display = 'none'; }, 7000);
+}
 function tap(i) {
+  if (st && st.card && st.card[i] && (st.phase !== 'clip' || !st.inGame || Date.now() > deadlineAt)) return showGloss(st.card[i].label);
   if (!st || st.phase !== 'clip' || !st.inGame || Date.now() > deadlineAt) return;
   if (st.cells[i] !== 'free') return;
   localMark = localMark === i ? null : i;
