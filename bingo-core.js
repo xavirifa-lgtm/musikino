@@ -10,18 +10,21 @@
   const DECADAS = ['50s', '60s', '70s', '80s', '90s', '00s', '10s', '20s'];   // '50s' = 1940-1959
   const DECADA_LABEL = { '50s': 'Años 40 y 50', '60s': 'Años 60', '70s': 'Años 70', '80s': 'Años 80', '90s': 'Años 90', '00s': 'Años 2000', '10s': 'Años 2010', '20s': 'Años 2020' };
   const GENEROS = ['pop', 'rock', 'dance', 'latino', 'hiphop', 'cantautor'];
-  const GENERO_LABEL = { pop: 'Pop', rock: 'Rock', dance: 'Dance / Electrónica', latino: 'Latino', hiphop: 'Hip-hop / R&B', cantautor: 'Cantautor / Balada' };
+  const GENERO_LABEL = { pop: 'Pop', rock: 'Rock', dance: 'Dance / Electrónica', latino: 'Latino', hiphop: 'Hip-hop / R&B', cantautor: 'Cantautor' };   // cantautor = solista que compone sus canciones (canción de autor)
   const IDIOMAS = ['es', 'en', 'otro'];
   const IDIOMA_LABEL = { es: 'En castellano', en: 'En inglés', otro: 'Otro idioma', ca: 'En catalán', inst: 'Instrumental' };   // ca e inst no tienen casilla
   const ESPECIALES = ['bso', 'onehit', 'verano'];
   const ESPECIAL_LABEL = { bso: 'Banda sonora', onehit: 'One-hit wonder', verano: 'Canción del verano' };
+  const ARTISTA = ['grupo'];
+  const ARTISTA_LABEL = { grupo: 'Grupo o dúo' };
 
   // Composición fija de cada cartón (16 casillas)
-  const COMPOSICION = { decada: 4, genero: 3, idioma: 1, especial: 2, combo: 6 };
+  // v3 (dic 2026): sin combinadas. 5 décadas + 5 géneros + 2 idiomas + 3 especiales (difíciles) + Grupo o dúo
+  const COMPOSICION = { decada: 5, genero: 5, idioma: 2, especial: 3, artista: 1 };
   const MIN_CANCIONES_COMBO = 10;
   const MAX_COMBO_MISMO = 2;      // máx. combinadas por cartón que compartan género o década   // una combinada solo entra si hay al menos N canciones que la cumplan
   const RACHA = 4;      // turnos seguidos acertando (no marcar o fallar la rompe)
-  const EXPERTO = 3;    // aciertos en casillas difíciles (combinadas o especiales)
+  const EXPERTO = 2;    // aciertos en casillas difíciles (las 3 especiales)
   const POTS = ['linea', 'esquinas', 'cuadrado', 'racha', 'experto', 'final'];
   const POT_LABEL = { linea: 'Línea', esquinas: 'Esquinas', cuadrado: 'Cuadrado', racha: 'Racha', experto: 'Experto', final: 'Doble línea' };
 
@@ -48,6 +51,7 @@
       case 'genero': return GENERO_LABEL[c.key];
       case 'idioma': return IDIOMA_LABEL[c.key];
       case 'especial': return ESPECIAL_LABEL[c.key];
+      case 'artista': return ARTISTA_LABEL[c.key];
       case 'combo_dg': return GENERO_LABEL[c.key2] + ' · ' + DECADA_LABEL[c.key];
       case 'combo_gi': return GENERO_LABEL[c.key] + ' ' + IDIOMA_LABEL[c.key2].toLowerCase();
     }
@@ -59,6 +63,7 @@
       case 'genero': return s.genero === c.key;
       case 'idioma': return s.idioma === c.key;
       case 'especial': return Array.isArray(s.especial) && s.especial.includes(c.key);
+      case 'artista': return c.key === 'grupo' && s.grupo === true;
       case 'combo_dg': return s.decada === c.key && s.genero === c.key2;
       case 'combo_gi': return s.genero === c.key && s.idioma === c.key2;
     }
@@ -85,15 +90,13 @@
     '20s': ['pop', 'dance', 'latino', 'hiphop'],
   };
   const COMBOS_GI = [['pop', 'es'], ['rock', 'es'], ['cantautor', 'es']];
-  const CATALOGO_COMBOS = [
-    ...DECADAS.flatMap(d => COMBOS_DG[d].map(g => makeCat('combo_dg', d, g))),
-    ...COMBOS_GI.map(([g, i]) => makeCat('combo_gi', g, i)),
-  ];
+  const CATALOGO_COMBOS = [];   // v3: ya no hay combinadas (se dejan COMBOS_DG/GI por si se quieren recuperar)
   const CATALOGO_SIMPLE = {
     decada: DECADAS.map(k => makeCat('decada', k)),
     genero: GENEROS.map(k => makeCat('genero', k)),
     idioma: IDIOMAS.map(k => makeCat('idioma', k)),
     especial: ESPECIALES.map(k => makeCat('especial', k)),
+    artista: ARTISTA.map(k => makeCat('artista', k)),
   };
   // Se mantienen por compatibilidad: ignoran las canciones y devuelven el catálogo fijo
   function eligibleCombos() { return CATALOGO_COMBOS; }
@@ -111,18 +114,8 @@
     pools = pools || simplePools(songs);
     combos = combos || eligibleCombos(songs);
     const cats = [];
-    for (const type of ['decada', 'genero', 'idioma', 'especial']) {
+    for (const type of ['decada', 'genero', 'idioma', 'especial', 'artista']) {
       cats.push(...shuffle(pools[type], rng).slice(0, COMPOSICION[type]));
-    }
-    // combinadas: como máximo MAX_COMBO_MISMO del mismo género y de la misma década
-    const usoG = {}, usoD = {};
-    for (const c of shuffle(combos, rng)) {
-      if (cats.length >= 10 + COMPOSICION.combo) break;
-      const g = c.type === 'combo_dg' ? c.key2 : c.key;
-      const d = c.type === 'combo_dg' ? c.key : null;
-      if ((usoG[g] || 0) >= MAX_COMBO_MISMO || (d && (usoD[d] || 0) >= MAX_COMBO_MISMO)) continue;
-      usoG[g] = (usoG[g] || 0) + 1; if (d) usoD[d] = (usoD[d] || 0) + 1;
-      cats.push(c);
     }
     if (cats.length !== 16) throw new Error('No hay categorías suficientes para un cartón de 16 (' + cats.length + ')');
     return shuffle(cats, rng);
@@ -271,6 +264,7 @@
       case 'genero': return c.key === 'hiphop' ? ['Hip-hop', 'R&B'] : [GEN_CORTO[c.key]];
       case 'idioma': return c.key === 'otro' ? ['Otro', 'idioma'] : ['En', c.key === 'es' ? 'castellano' : c.key === 'en' ? 'inglés' : 'catalán'];
       case 'especial': return { bso: ['Banda', 'sonora'], onehit: ['One-hit', 'wonder'], verano: ['Canción', 'del verano'] }[c.key];
+      case 'artista': return ['Grupo', 'o dúo'];
       case 'combo_dg': return [c.key2 === 'hiphop' ? 'Hip-hop' : GEN_CORTO[c.key2], DEC_CORTO[c.key]];
       case 'combo_gi': return [c.key === 'hiphop' ? 'Hip-hop' : GEN_CORTO[c.key], 'en castellano'];
     }
@@ -376,7 +370,7 @@
   function cardFromNumber(songs, n, combos, pools) { return makeCard(songs, mulberry32(n * 7919 + 13), combos, pools); }
 
   return {
-    GAME_NAME, DECADAS, GENEROS, IDIOMAS, ESPECIALES, POTS, POT_LABEL, COMPOSICION, RACHA, EXPERTO, LINES, CORNERS, SQUARES,
+    GAME_NAME, DECADAS, GENEROS, IDIOMAS, ESPECIALES, ARTISTA, POTS, POT_LABEL, COMPOSICION, RACHA, EXPERTO, LINES, CORNERS, SQUARES,
     mulberry32, shuffle, makeCat, matches, eligibleCombos, simplePools, makeCard,
     countLines, hasCorners, hasSquare, pickSong, pickSongThemed, THEMES, themeOf, THEME_SHARE, evaluateTurn, splitPot,
     printLines, cardFromNumber, allCategories, coverage, validateClaim, CATALOGO_COMBOS, bellCalibrate, bellDetect, detectClaimVoz,

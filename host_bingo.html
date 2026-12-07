@@ -207,7 +207,7 @@ function setSongs(list) {
   S.combos = C.eligibleCombos(S.songs); S.pools = C.simplePools(S.songs);
   const conId = S.songs.filter(s => s.itunesId).length;
   renderBans();
-  $('dbInfo').textContent = `${S.songs.length} canciones (${conId} con itunesId) · ${S.combos.length} combinadas · historial: ${S.history.length}`;
+  $('dbInfo').textContent = `${S.songs.length} canciones (${conId} con itunesId) · historial: ${S.history.length}`;
   render();
 }
 
