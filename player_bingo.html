@@ -146,6 +146,11 @@
   <div class="mut small">Los premios se dan solos al revelar cada canción: solo cuentan las casillas acertadas (en verde). Una partida tiene varias rondas; los botes que nadie gana pasan a la ronda siguiente y al final de la partida se reparte lo que quede.</div>
   <div id="rules"></div>
   <p class="mut small">Las casillas con borde morado son las difíciles (Banda sonora, One-hit wonder y Canción del verano) y cuentan para Experto.</p>
+  <h2 style="margin-top:14px">¿Cuándo termina la ronda?</h2>
+  <div class="mut small">Con lo primero que pase de estas dos cosas:
+    <ul style="margin:6px 0 0;padding-left:20px"><li>A nadie le quedan casillas libres: todas están acertadas o falladas.</li>
+    <li>Ha sonado el máximo de canciones<span id="maxTxt"></span>.</li></ul>
+    Hacer Doble línea da su bote, pero la ronda sigue. Los botes que nadie haya ganado pasan a la ronda siguiente.</div>
   <h2 style="margin-top:14px">¿Qué significa cada casilla?</h2>
   <div class="mut small">Antes de que empiece la canción (o cuando no está sonando) puedes tocar cualquier casilla de tu cartón para ver su explicación.</div>
   <div id="gloss"></div>
@@ -166,7 +171,7 @@ function rulesHtml(rmax, emax) {
     ['Cuadrado', mini([0, 1, 4, 5], [10, 11, 14, 15]), 'Cualquier bloque de 2×2, en cualquier sitio.'],
     ['Racha', `<div class="icon">${'✓'.repeat(rmax)}</div>`, `Acertar ${rmax} canciones seguidas. Fallar o no marcar en un turno la corta.`],
     ['Experto', mini([1, 6, 12], [], [1, 6, 12, 9, 15, 2]), `${emax} aciertos en casillas difíciles (borde morado), donde sea.`],
-    ['Doble línea', mini([0, 1, 2, 3, 7, 11, 15]), 'Dos líneas completas. Es el bote grande y termina la ronda.'],
+    ['Doble línea', mini([0, 1, 2, 3, 7, 11, 15]), 'Dos líneas completas. Da su bote; la ronda sigue.'],
   ];
   const keys = ['linea', 'esquinas', 'cuadrado', 'racha', 'experto', 'final'];
   return R.map(([t, g, d], i) => `<div class="rule">${g}<div><b><img src="${MK.prize(keys[i])}" alt="">${t}</b><span>${d}</span></div></div>`).join('');
@@ -247,7 +252,8 @@ function onState(m) {
 
 function render() {
   const m = st; if (!m) return;
-  $('who').textContent = `${m.name} · ${m.phase === 'lobby' ? 'sala ' + m.code : 'canción ' + m.turn + '/' + m.maxTurns}`;
+  $('maxTxt').textContent = m.maxTurns ? ` (${m.maxTurns} por ronda)` : '';
+  $('who').textContent = `${m.name} · ${m.phase === 'lobby' ? 'sala ' + m.code : 'canción ' + m.turn + ' (máx. ' + m.maxTurns + ')'}`;
   $('fichas').textContent = m.fichas;
   const status = $('status');
   if (m.phase === 'lobby') status.textContent = 'Cuando estéis todos, pulsad Empezar (aquí o en la tele)';
@@ -260,7 +266,7 @@ function render() {
     if (m.hurry) status.innerHTML = `<b class="hurry">⏱️ ¡Solo faltas tú! Marca o pasa ya</b>`;
     else status.innerHTML = MK.eq(5) + (localMark != null ? '👍 Marcada (puedes cambiarla)' + wait : m.passed ? '🙅 Has pasado' + wait : 'Escucha y marca una casilla, o pasa');
   }
-  else if (m.phase === 'over') status.textContent = `🏁 Fin de la ronda ${m.gameNo} de ${m.games}` + (m.carry && m.carry.length ? ` · pasan: ${m.carry.join(', ')}` : '');
+  else if (m.phase === 'over') status.textContent = `🏁 Fin de la ronda ${m.gameNo} de ${m.games}` + (m.overReason ? `: ${m.overReason}` : '') + (m.carry && m.carry.length ? ` · pasan: ${m.carry.join(', ')}` : '');
   else status.textContent = 'Siguiente canción en breve…';
 
   // botones de control: cualquiera puede llevar la partida desde su móvil
@@ -364,10 +370,10 @@ const GLOSS = [
   ['One-hit wonder', '☝️', 'Artista conocido por un único gran éxito, que después no volvió a tener otro: «Aserejé», «Mambo No. 5» de Lou Bega, «Black Betty», «Dragostea din tei», «Tarzan Boy»…'],
   ['Canción del verano', '🏖️', 'Una de las grandes canciones del verano en España, de las que sonaban sin parar en chiringuitos y fiestas: «La barbacoa», «Aserejé», «Vamos a la playa», «Playa del Inglés»…'],
   ['Banda sonora', '🎬', 'Canción o tema famoso por una película o serie: «My Heart Will Go On» (Titanic), «Eye of the Tiger» (Rocky), Star Wars, la sintonía de Friends o de Verano azul…'],
-  ['Otro idioma', '🌍', 'Cantada en un idioma que no es castellano ni inglés: italiano, francés, portugués, alemán, japonés… Por ejemplo «Nel blu dipinto di blu (Volare)», «La vie en rose», «99 Luftballons» o «Mas que nada». Las canciones en catalán no cuentan para ninguna casilla de idioma.'],
+  ['Otro idioma', '🌍', 'Cantada en un idioma que no es castellano ni inglés: catalán, italiano, francés, portugués, alemán, japonés… Por ejemplo «Nel blu dipinto di blu (Volare)», «La vie en rose», «99 Luftballons» o «Mas que nada». También cuentan las canciones en catalán.'],
   ['En castellano', '🇪🇸', 'La letra está en castellano (de España o de Latinoamérica).'],
   ['En inglés', '🇬🇧', 'La letra está en inglés. Las instrumentales no cuentan para ningún idioma.'],
-  ['Pop', '🎤', 'Música pop: melódica y comercial, incluidas las baladas de cantantes que no son cantautores.'],
+  ['Pop', '🎤', 'Música pop: melódica y comercial, incluidas las baladas. Algunas canciones valen por dos géneros (los Beatles, por ejemplo, por Pop y por Rock).'],
   ['Rock', '🎸', 'Rock en todas sus variantes: rock and roll, heavy, punk, indie, grunge, rock español…'],
   ['Dance / Electrónica', '🪩', 'Para bailar en la discoteca: disco, eurodance, house, electrónica, twist…'],
   ['Latino', '💃', 'Ritmos latinos: reguetón, salsa, bachata, merengue, cumbia, bolero, ranchera, mambo, pop latino…'],

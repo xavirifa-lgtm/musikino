@@ -12,7 +12,7 @@
   const GENEROS = ['pop', 'rock', 'dance', 'latino', 'hiphop', 'cantautor'];
   const GENERO_LABEL = { pop: 'Pop', rock: 'Rock', dance: 'Dance / Electrónica', latino: 'Latino', hiphop: 'Hip-hop / R&B', cantautor: 'Cantautor' };   // cantautor = solista que compone sus canciones (canción de autor)
   const IDIOMAS = ['es', 'en', 'otro'];
-  const IDIOMA_LABEL = { es: 'En castellano', en: 'En inglés', otro: 'Otro idioma', ca: 'En catalán', inst: 'Instrumental' };   // ca e inst no tienen casilla
+  const IDIOMA_LABEL = { es: 'En castellano', en: 'En inglés', otro: 'Otro idioma', ca: 'Otro idioma', inst: 'Instrumental' };   // ca cuenta como «Otro idioma»; inst no tiene casilla
   const ESPECIALES = ['bso', 'onehit', 'verano'];
   const ESPECIAL_LABEL = { bso: 'Banda sonora', onehit: 'One-hit wonder', verano: 'Canción del verano' };
   const ARTISTA = ['grupo'];
@@ -60,8 +60,8 @@
   function matches(c, s) {
     switch (c.type) {
       case 'decada': return s.decada === c.key;
-      case 'genero': return s.genero === c.key;
-      case 'idioma': return s.idioma === c.key;
+      case 'genero': return s.genero === c.key || s.genero2 === c.key;   // genero2: canciones a caballo entre dos géneros
+      case 'idioma': return s.idioma === c.key || (c.key === 'otro' && s.idioma === 'ca');   // el catalán cuenta como «Otro idioma»
       case 'especial': return Array.isArray(s.especial) && s.especial.includes(c.key);
       case 'artista': return c.key === 'grupo' && s.grupo === true;
       case 'combo_dg': return s.decada === c.key && s.genero === c.key2;
@@ -218,7 +218,7 @@
    * players: [{id, cats, cells, streak, mark:{idx, t}|null}]
    * gameWon: {linea:bool, ...}  (qué botes ya se han ganado en esta partida)
    * Devuelve {results:{id:{res:'hit'|'miss'|'none', idx}}, speedWinner:id|null,
-   *           awards:{pot:[ids]}, gameOver:bool}
+   *           awards:{pot:[ids]}}
    * Muta cells y streak de cada jugador.
    */
   function evaluateTurn(players, song, gameWon) {
@@ -248,7 +248,7 @@
     give('racha', p => (p.streak || 0) >= RACHA);
     give('experto', p => (p.hard || 0) >= EXPERTO);
     give('final', p => countLines(p.cells) >= 2);
-    return { results, speedWinner: speed ? speed.id : null, awards, gameOver: !!awards.final };
+    return { results, speedWinner: speed ? speed.id : null, awards };   // la doble línea da su bote pero no termina la ronda
   }
 
   /** Reparte un bote entre ganadores; devuelve {each, rest} */
@@ -369,8 +369,37 @@
   /** Cartón determinista a partir de su número */
   function cardFromNumber(songs, n, combos, pools) { return makeCard(songs, mulberry32(n * 7919 + 13), combos, pools); }
 
+  // ---------- Versión original en iTunes ----------
+  // Para las canciones marcadas con itunesVersion:'revisar' (ahora suenan en remix, acústico, directo…).
+  const _nt = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|\[.*?\]/g, ' ')
+    .replace(/\s(feat|ft)\.?\s.*$/, ' ').replace(/&/g, ' and ').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const _na = a => _nt(String(a).split(/\s+(?:feat\.?|ft\.?|&|y|con)\s+|,/i)[0]).replace(/^the /, '');
+  // Lo que puede ir entre paréntesis sin dejar de ser la grabación original
+  const PAR_OK = /^(feat|ft)\b|remaster|^((radio|single|album|original|main|standard|7")\s*)+(edit|mix|version|versi[oó]n)?$|^(original|mono|stereo|explicit)\b|soundtrack|^from /i;
+  const ALBUM_MAL = /remix|\blive\b|en vivo|en directo|unplugged|karaoke|tribute|re-?record|acoustic|ac[uú]stic|dj mix|\bdemo|made famous|in the style/i;
+  function isOriginal(song, r) {
+    const tit = _nt(String(song.titulo).replace(/[()[\]]/g, ' '));
+    const pars = (r.trackName.match(/\(.*?\)|\[.*?\]/g) || []).map(p => p.slice(1, -1).trim());
+    if (/\bstrings\b|orchestra|piano version/i.test(r.trackName)) return false;
+    if (!pars.every(p => PAR_OK.test(p) || (_nt(p) && tit.includes(_nt(p))))) return false;
+    if (/\s-\s.*(live|remix|mix|acoustic|demo|version)/i.test(r.trackName)) return false;
+    return !ALBUM_MAL.test(r.collectionName || '') && !/karaoke|tribute|orchestr/i.test(r.artistName);
+  }
+  function originalQueries(song) {
+    const t = song.titulo.replace(/\(.*?\)/g, ' ').replace(/\s+/g, ' ').trim(), a = song.artista.split(/\s+(?:feat\.?|ft\.?)\s+/i)[0];
+    return [a + ' ' + t, t + ' ' + _na(song.artista)].map(q => `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=100&country=es`);
+  }
+  /** De los resultados de iTunes devuelve la grabación original (la más antigua), o null */
+  function bestOriginal(song, results) {
+    const t = _nt(song.titulo), a = _na(song.artista);
+    const same = n => { const x = _nt(n); return x === t || (t.length > 12 && x.endsWith(' ' + t)); };
+    const various = r => /various|varios/i.test(r.collectionArtistName || '') ? 1 : 0;
+    return (results || []).filter(r => r.previewUrl && r.trackName && r.artistName && same(r.trackName) && _nt(r.artistName).includes(a) && isOriginal(song, r))
+      .sort((x, y) => various(x) - various(y) || String(x.releaseDate).localeCompare(String(y.releaseDate)))[0] || null;
+  }
+
   return {
-    GAME_NAME, DECADAS, GENEROS, IDIOMAS, ESPECIALES, ARTISTA, POTS, POT_LABEL, COMPOSICION, RACHA, EXPERTO, LINES, CORNERS, SQUARES,
+    GAME_NAME, bestOriginal, originalQueries, isOriginal, DECADAS, GENEROS, IDIOMAS, ESPECIALES, ARTISTA, POTS, POT_LABEL, COMPOSICION, RACHA, EXPERTO, LINES, CORNERS, SQUARES,
     mulberry32, shuffle, makeCat, matches, eligibleCombos, simplePools, makeCard,
     countLines, hasCorners, hasSquare, pickSong, pickSongThemed, THEMES, themeOf, THEME_SHARE, evaluateTurn, splitPot,
     printLines, cardFromNumber, allCategories, coverage, validateClaim, CATALOGO_COMBOS, bellCalibrate, bellDetect, detectClaimVoz,

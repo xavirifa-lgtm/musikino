@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Musikino · Buscar versiones originales</title>
+<style>
+ body{margin:0 auto;max-width:820px;padding:16px;font-family:system-ui,sans-serif;background:#17122b;color:#f3efff;line-height:1.4}
+ h1{font-size:22px} button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 16px;background:#ffcf3f;color:#221a00;cursor:pointer} button:disabled{opacity:.4}
+ .sec{background:#3a3160;color:#fff;padding:6px 10px;font-size:14px} .mut{color:#b9afd8;font-size:14px}
+ .row{border:1px solid #3a3160;border-radius:12px;padding:10px 12px;margin:10px 0} .row.ok{border-color:#3fd28a} .row.no{border-color:#a85}
+ .bar{height:8px;background:#2c2545;border-radius:6px;overflow:hidden;margin:12px 0} .bar>div{height:100%;width:0;background:#3fd28a}
+ .top{position:sticky;top:0;background:#17122b;padding:8px 0;z-index:2} label{display:inline-flex;gap:6px;align-items:center}
+</style></head><body>
+<h1>🎧 Buscar versiones originales</h1>
+<p class="mut">Estas canciones suenan ahora en remix, acústico, directo o regrabación. La página busca en iTunes España una versión mejor. Compara con ▶, desmarca las que no quieras y descarga el archivo.</p>
+<div class="top"><button id="go" disabled>Buscar</button> <button id="dl" disabled>Descargar canciones.json</button>
+<div class="bar"><div id="pb"></div></div><div class="mut" id="st">Cargando canciones.json…</div></div>
+<div id="list"></div><audio id="au"></audio>
+<script src="bingo-core.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), PAUSA = +(new URLSearchParams(location.search).get('pausa') || 3200);
+let songs = [], todo = [], found = new Map(), n = 0;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+function jsonp(url) { return new Promise((ok, ko) => { const cb = 'v' + Date.now() + (n++), s = document.createElement('script'); const fin = () => { clearTimeout(t); delete window[cb]; s.remove(); }; const t = setTimeout(() => { fin(); ko(new Error('tiempo')); }, 12000); window[cb] = d => { fin(); ok(d); }; s.onerror = () => { fin(); ko(new Error('red')); }; s.src = url + '&callback=' + cb; document.head.appendChild(s); }); }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let last = 0;
+async function ask(url) { await wait(Math.max(0, last + PAUSA - Date.now())); last = Date.now(); for (let i = 0; ; i++) { try { return (await jsonp(url)).results || []; } catch (e) { if (i >= 2) throw e; $('st').textContent = 'iTunes no responde; espero 30 s…'; await wait(PAUSA < 500 ? 10 : 30000); } } }
+const { bestOriginal: best, originalQueries } = window.BingoCore;
+function draw(s) {
+  const f = found.get(s.id), el = $('r' + s.id);
+  el.className = 'row ' + (f === undefined ? '' : f ? 'ok' : 'no');
+  el.innerHTML = `<b>${esc(s.artista)} · ${esc(s.titulo)}</b><div class="mut">Ahora: ${esc(s.itunesMatch)}</div>` +
+    (f === undefined ? '' : f ? `<div>Nueva: ${esc(f.artistName)} - ${esc(f.trackName)} [${esc(f.collectionName)}]</div><div style="margin-top:6px"><button class="sec" data-p="new">▶ Nueva</button> <button class="sec" data-p="old">▶ Actual</button> <label><input type="checkbox" ${f.usar ? 'checked' : ''}> Cambiar</label></div>`
+      : `<div>No hay versión original en iTunes España: se queda como está. <button class="sec" data-p="old">▶ Actual</button> <label><input type="checkbox" ${s._quitar ? 'checked' : ''}> No usarla en el juego</label></div>`);
+  const cb = el.querySelector('input'); if (cb) cb.onchange = () => { if (f) f.usar = cb.checked; else s._quitar = cb.checked; };
+  el.querySelectorAll('[data-p]').forEach(b => b.onclick = async () => {
+    const au = $('au'); if (!au.paused && au.dataset.k === s.id + b.dataset.p) return au.pause();
+    let u = f && f.previewUrl; if (b.dataset.p === 'old') { try { const r = await jsonp(`https://itunes.apple.com/lookup?id=${s.itunesId}&country=es&entity=song`); u = (r.results.find(x => x.previewUrl) || {}).previewUrl; } catch { u = null; } }
+    if (!u) return alert('No se pudo cargar el fragmento.'); au.dataset.k = s.id + b.dataset.p; au.src = u; au.play();
+  });
+}
+$('go').onclick = async () => {
+  $('go').disabled = true; let i = 0, si = 0;
+  for (const s of todo) {
+    $('st').textContent = `${i + 1} de ${todo.length}: ${s.artista} - ${s.titulo}`;
+    try { let f = null; for (const q of originalQueries(s)) { f = best(s, await ask(q)); if (f) break; } if (f) { f.usar = true; si++; } found.set(s.id, f); draw(s); }
+    catch { /* sin respuesta: se queda sin tocar */ }
+    $('pb').style.width = 100 * ++i / todo.length + '%';
+  }
+  $('st').textContent = `Terminado: ${si} con versión mejor, ${todo.length - si} sin ella.`; $('dl').disabled = false;
+};
+$('dl').onclick = () => {
+  const out = songs.map(o => { const s = { ...o }, f = found.get(s.id); delete s._quitar;
+    if (f && f.usar) { s.itunesId = f.trackId; s.itunesMatch = `${f.artistName} - ${f.trackName} [${f.collectionName}]`; s.itunesScore = 100; s.itunesEstado = 'ok'; delete s.itunesVersion; }
+    else if (f === null) { s.itunesVersion = 'solo_version'; if (o._quitar) s.itunesEstado = 'no_encontrada'; }
+    else if (f) s.itunesVersion = 'mantener';
+    return s; });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' })); a.download = 'canciones.json'; a.click();
+};
+fetch('canciones.json', { cache: 'no-store' }).then(r => r.json()).then(d => { songs = d; todo = d.filter(s => s.itunesVersion === 'revisar' && s.itunesEstado === 'ok');
+  $('list').innerHTML = todo.map(s => `<div id="r${s.id}"></div>`).join(''); todo.forEach(draw);
+  $('st').textContent = todo.length ? `${todo.length} canciones por revisar (unos ${Math.ceil(todo.length * PAUSA * 1.4 / 60000)} minutos). No cierres la página.` : 'No queda ninguna por revisar.'; $('go').disabled = !todo.length;
+}).catch(() => { $('st').textContent = 'No se pudo cargar canciones.json. Abre esta página desde la web del juego, no como archivo suelto.'; });
+</script></body></html>

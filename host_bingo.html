@@ -232,7 +232,13 @@ const metaCache = new Map();
 async function resolveSong(song) {
   if (metaCache.has(song.id)) return metaCache.get(song.id);
   let best = null;
-  if (song.itunesId) {
+  if (song.itunesVersion === 'revisar') {        // la guardada es un remix, acústico o directo: se busca la original
+    try {
+      for (const q of C.originalQueries(song)) { const d = await jsonp(q); best = C.bestOriginal(song, d.results); if (best) break; }
+    } catch (e) { console.warn('Sin búsqueda de la original:', song.titulo, e.message); }
+  }
+  if (best) { /* encontrada */ }
+  else if (song.itunesId) {
     const d = await jsonp(`https://itunes.apple.com/lookup?id=${song.itunesId}&country=${song.itunesPais || 'es'}&entity=song&explicit=Yes`);
     best = d.results && d.results.find(r => r.previewUrl);
   } else {
@@ -347,7 +353,7 @@ function sendState(p) {
   if (!p.conn || !p.conn.open) return;
   const showReveal = (S.phase === 'reveal' || S.phase === 'over') && S.reveal;
   const msg = {
-    t: 'state', phase: S.phase, code: S.code, name: p.name, turn: S.turn, maxTurns: cfg().max,
+    t: 'state', phase: S.phase, code: S.code, name: p.name, turn: S.turn, maxTurns: cfg().max, overReason: S.phase === 'over' ? S.overReason || '' : '',
     soundOk: !!S.unlocked, gameNo2: S.gameNo || 0,
     remainingMs: (S.phase === 'clip' || S.phase === 'ready') ? Math.max(0, S.deadline - Date.now()) : 0,
     totalMs: S.phase === 'ready' ? cfg().read * 1000 : (cfg().clip + cfg().extra) * 1000,
@@ -494,7 +500,7 @@ async function nextTurn() {
   stopLobbyMusic();
   clearTimeout(S.autoId); clearTimeout(S.readyId); clearInterval(S.timerId);
   const c = cfg();
-  if (S.turn >= c.max) return endGame('Se alcanzó el máximo de canciones de la ronda');
+  if (S.turn >= c.max) return endGame(`Han sonado las ${c.max} canciones de la ronda`);
   const cards = [...S.players.values()].filter(p => p.inGame).map(p => ({ cats: p.cats, cells: p.cells }));
   let song = null, meta = null;
   if (S.pre && S.pre.meta && !S.played.has(S.pre.song.id) && !S.banned.has(S.pre.song.id)) { song = S.pre.song; meta = S.pre.meta; }   // ya precargada
@@ -562,17 +568,15 @@ function doReveal() {
     ids.forEach(id => (wonBy[id] = wonBy[id] || []).push({ pot, each }));
     wonList.push({ pot, names: ids.map(nameOf), each });
   }
-  const s = S.song;
+  const s = S.song, cats = C.allCategories().filter(c => C.matches(c, s));
   S.reveal = {
     results: r.results, wonBy,
     pub: {
       won: wonList,
       titulo: s.titulo, artista: s.artista, anio: s.anio,
-      tags: [
-        C.makeCat('decada', s.decada).label, C.makeCat('genero', s.genero).label,
-        C.makeCat('idioma', s.idioma).label,
-        ...(s.especial || []).map(e => C.makeCat('especial', e).label),
-      ],
+      // exactamente las casillas de cartón en las que encaja (más «Instrumental» como aviso)
+      tags: [...cats.map(c => c.label), ...(s.idioma === 'inst' ? ['Instrumental (sin idioma)'] : [])],
+      hardTags: cats.filter(c => c.dificil).map(c => c.label),
       art: S.meta.art, url: S.meta.url, awards: awards.map(a => a.txt), awardPots: awards.map(a => a.pot || null),
       hits: Object.values(r.results).filter(x => x.res === 'hit').length,
       misses: Object.values(r.results).filter(x => x.res === 'miss').length,
@@ -580,11 +584,10 @@ function doReveal() {
   };
   audio.play().catch(() => {});                 // que siga sonando mientras se revela
   if (wonList.length) MK.celebrate(wonList.map(w => ({ pot: w.pot, title: '¡' + C.POT_LABEL[w.pot] + '!', subtitle: esc(w.names.join(', ')) + ' · +' + w.each + ' fichas' })));
-  if (r.gameOver) return endGame(null);
   S.phase = 'reveal';
-  if (S.turn >= cfg().max) return endGame('Se alcanzó el máximo de canciones de la ronda');
+  if (S.turn >= cfg().max) return endGame(`Han sonado las ${cfg().max} canciones de la ronda`);
   // si ningún jugador tiene casillas libres, no tiene sentido seguir poniendo canciones
-  if (!inGame.some(p => p.online && p.cells.includes('free'))) return endGame('Nadie puede marcar más casillas');
+  if (!inGame.some(p => p.online && p.cells.includes('free'))) return endGame('A nadie le quedan casillas libres');
   if (cfg().auto > 0) S.autoId = setTimeout(nextTurn, cfg().auto * 1000);
   broadcast(); render();
   prefetchNext();
@@ -669,7 +672,7 @@ function render() {
     const ing = players.filter(p => p.inGame);
     st.innerHTML = `
       ${S.reveal ? `<div class="prevsong">${S.reveal.pub.art ? `<img src="${esc(S.reveal.pub.art)}" alt="">` : ''}<div><span class="mut">Era:</span> <b>${esc(S.reveal.pub.titulo)}</b><br>${esc(S.reveal.pub.artista)} · ${S.reveal.pub.anio}</div></div>` : ''}
-      <div class="mut mid">Canción ${S.turn} de ${cfg().max}${S.theme !== 'mix' ? ` · <span class="themetag sm">${esc(C.themeOf(S.theme).label)}</span>` : ''}</div>
+      <div class="mut mid">Canción ${S.turn} (máx. ${cfg().max})${S.theme !== 'mix' ? ` · <span class="themetag sm">${esc(C.themeOf(S.theme).label)}</span>` : ''}</div>
       <img class="mascot mk-bob" src="img_mk/mk_mascota_escucha.png" alt="" ${S.reveal ? 'style="height:min(150px, 20vh)"' : ''}>
       <div class="big">¿Qué suena?</div>
       ${MK.eq(9)}
@@ -693,7 +696,7 @@ function render() {
       <div class="reveal">${R.art ? `<img src="${esc(R.art)}" alt="">` : ''}</div>
       <div class="big">${esc(R.titulo)}</div>
       <div class="mid">${esc(R.artista)} · ${R.anio}</div>
-      <div class="chips">${R.tags.map((t, i) => `<span class="chip ${i > 2 ? 'hard' : ''}">${esc(t)}</span>`).join('')}</div>
+      <div class="chips">${R.tags.map(t => `<span class="chip ${(R.hardTags || []).includes(t) ? 'hard' : ''}">${esc(t)}</span>`).join('')}</div>
       <div class="mut">✅ ${R.hits} aciertos · ❌ ${R.misses} fallos</div>
       <ul class="awards">${R.awards.map((a, i) => `<li class="mk-pop">${R.awardPots && R.awardPots[i] ? `<img src="${MK.prize(R.awardPots[i])}" alt="">` : ''}${esc(a)}</li>`).join('')}</ul>
       <div class="row" style="margin-top:2px">${R.url ? `<a class="small" href="${esc(R.url)}" target="_blank" rel="noopener">Escuchar en Apple Music</a>` : ''}
@@ -701,7 +704,8 @@ function render() {
       (S.phase === 'over' ? `
       <img class="mascot mk-bob" src="img_mk/mk_mascota_celebra.png" alt="" style="height:clamp(40px, 11vh, 160px)">
       <div class="big">Fin de la ronda</div>
-      <div class="mut">Ronda ${S.gameNo} de ${cfg().games}${S.overReason ? ' · ' + esc(S.overReason) : ''}</div>
+      <div class="mid">${S.overReason ? 'Motivo: <b>' + esc(S.overReason) + '</b>' : ''}</div>
+      <div class="mut">Ronda ${S.gameNo} de ${cfg().games}</div>
       ${pendingPots().length ? `<div class="mut">Pasan a la siguiente ronda: ${pendingPots().map(k => C.POT_LABEL[k] + ' (' + S.pots[k] + ')').join(', ')}</div>` : ''}
       <div class="rk">${ranking.map((p, i) => `<div><span><span class="medal">${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'}</span>${esc(p.name)}</span><b>${p.fichas}</b></div>`).join('')}</div>
       <div class="nowplay" id="nowPlay"></div>

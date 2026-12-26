@@ -206,7 +206,13 @@ const metaCache = new Map();
 async function resolveSong(song) {
   if (metaCache.has(song.id)) return metaCache.get(song.id);
   let best = null;
-  if (song.itunesId) {
+  if (song.itunesVersion === 'revisar') {        // la guardada es un remix, acústico o directo: se busca la original
+    try {
+      for (const q of C.originalQueries(song)) { const d = await jsonp(q); best = C.bestOriginal(song, d.results); if (best) break; }
+    } catch (e) { console.warn('Sin búsqueda de la original:', song.titulo, e.message); }
+  }
+  if (best) { /* encontrada */ }
+  else if (song.itunesId) {
     const d = await jsonp(`https://itunes.apple.com/lookup?id=${song.itunesId}&country=${song.itunesPais || 'es'}&entity=song&explicit=Yes`);
     best = d.results && d.results.find(r => r.previewUrl);
   } else {
@@ -428,7 +434,7 @@ function startGame() {
 }
 async function nextSong() {
   clearInterval(S.timer); stopAuto(); S.paused = false; S.rem = null; closeModal();
-  if (S.history.length >= cfg().max) return endGame('Se llegó al máximo de canciones');
+  if (S.history.length >= cfg().max) return endGame(`Han sonado las ${cfg().max} canciones`);
   S.phase = 'loading'; render();
   const cards = cardsInPlay();
   let song = null, meta = null;
@@ -632,8 +638,7 @@ function renderV() {
     if ($('mAward')) $('mAward').onclick = () => {
       if (!S.gameWon[V.prize]) S.gameWon[V.prize] = turn;
       MK.celebrate([{ pot: V.prize, title: '¡' + C.POT_LABEL[V.prize] + '!', subtitle: 'Cartón ' + V.num.padStart(4, '0') }]);
-      if (V.prize === 'final') endGame('Doble línea del cartón ' + V.num.padStart(4, '0'));
-      else { closeModal(); render(); }
+      closeModal(); render();      // la doble línea da su bote pero no termina la partida
     };
     $('mBack').onclick = () => { V.result = null; V.step = 'prize'; renderV(); };
   }
